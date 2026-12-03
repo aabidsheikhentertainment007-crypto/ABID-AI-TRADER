@@ -8,8 +8,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url));
 const manifest = readFileSync(new URL('../manifest.webmanifest', import.meta.url));
 const serviceWorker = readFileSync(new URL('../service-worker.js', import.meta.url));
 const icon = readFileSync(new URL('../icon.svg', import.meta.url));
+const appleIcon = readFileSync(new URL('../apple-touch-icon.png', import.meta.url));
 test('V4.0 dashboard works with demo candles on desktop and mobile', async () => {
-  const server = createServer((req,res) => { const path=new URL(req.url,'http://localhost').pathname;const files={'/':'text/html','/index.html':'text/html','/manifest.webmanifest':'application/manifest+json','/service-worker.js':'text/javascript','/icon.svg':'image/svg+xml'};const bodies={'/':html,'/index.html':html,'/manifest.webmanifest':manifest,'/service-worker.js':serviceWorker,'/icon.svg':icon};if(files[path]){res.writeHead(200,{'content-type':files[path]});res.end(bodies[path]);}else{res.writeHead(404);res.end('not found');} });
+  const server = createServer((req,res) => { const path=new URL(req.url,'http://localhost').pathname;const files={'/':'text/html','/index.html':'text/html','/manifest.webmanifest':'application/manifest+json','/service-worker.js':'text/javascript','/icon.svg':'image/svg+xml','/apple-touch-icon.png':'image/png'};const bodies={'/':html,'/index.html':html,'/manifest.webmanifest':manifest,'/service-worker.js':serviceWorker,'/icon.svg':icon,'/apple-touch-icon.png':appleIcon};if(files[path]){res.writeHead(200,{'content-type':files[path]});res.end(bodies[path]);}else{res.writeHead(404);res.end('not found');} });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   const browser = await chromium.launch({headless:true});
   const errors=[];
@@ -42,6 +43,8 @@ test('V4.0 dashboard works with demo candles on desktop and mobile', async () =>
     assert.equal(await page.locator('#mtfCombined').textContent(),'BUY');
     assert.notEqual(await page.locator('#mtfEntry').textContent(),'—');
     assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'),'/manifest.webmanifest');
+    assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'),'/apple-touch-icon.png');
+    assert.equal((await page.request.get('http://127.0.0.1:'+server.address().port+'/apple-touch-icon.png')).status(),200);
     await page.waitForFunction(()=>navigator.serviceWorker?.controller!==null,null,{timeout:5000}).catch(()=>{});
     await page.locator('#market').selectOption('OTC');
     assert.equal(await page.locator('#pair option').count(),5);
