@@ -86,6 +86,39 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   </div>
   <p class="note">This is a simple in-sample next-candle direction check, not a validated trading strategy. It excludes fees, spread, slippage, OTC payout rules and execution delays. Do not interpret it as a forecast or guaranteed win rate.</p>
  </section>
+
+ <section class="panel full">
+  <h2>Signal history · this browser</h2>
+  <div id="signalHistory" class="note">No analysis history yet.</div>
+ </section>
+ <section class="panel full">
+  <h2>Multi-timeframe confirmation · M5 / M15 / M30</h2>
+  <div class="actions"><button id="mtfBtn" class="secondary">Run MTF scan</button><span class="note" id="mtfStatus">Run a scan to compare the three live Forex timeframes.</span></div>
+  <div class="metrics" style="margin-bottom:0">
+   <div class="metric"><div class="k">M5</div><div class="v" id="mtfM5">—</div><div class="note" id="mtfM5Note">Not scanned</div></div>
+   <div class="metric"><div class="k">M15</div><div class="v" id="mtfM15">—</div><div class="note" id="mtfM15Note">Not scanned</div></div>
+   <div class="metric"><div class="k">M30</div><div class="v" id="mtfM30">—</div><div class="note" id="mtfM30Note">Not scanned</div></div>
+   <div class="metric"><div class="k">Combined result</div><div class="v" id="mtfCombined">—</div><div class="note" id="mtfCombinedNote">No confirmation yet</div></div>
+  </div>
+  <p class="note">The scan requests three separate Twelve Data snapshots. It is not a prediction. Provider limits apply; run manually when needed, not continuously.</p>
+ </section>
+ <section class="panel full">
+  <h2>Paper trading simulator · virtual only</h2>
+  <div class="controls">
+   <div class="field"><label>VIRTUAL BALANCE (POINTS)</label><input id="paperBalance" type="number" min="100" step="100" value="10000"></div>
+   <div class="field"><label>RISK PER DEMO TRADE (%)</label><input id="paperRisk" type="number" min="0.1" max="1" step="0.1" value="1"></div>
+   <div class="field"><label>VIRTUAL POSITION</label><input id="paperPosition" readonly value="No open demo trade"></div>
+   <div class="field"><label>DEMO P/L (PRICE POINTS)</label><input id="paperPnl" readonly value="0"></div>
+  </div>
+  <div class="actions"><button id="paperOpen">Open demo trade from current analysis</button><button id="paperClose" class="secondary" disabled>Close demo trade</button><span class="note" id="paperStatus">No real funds, broker, or orders are used.</span></div>
+  <div class="note" id="paperLevels" style="margin-top:10px">Stop-loss and take-profit levels will be calculated from ATR after a demo position is opened.</div>
+ </section>
+ <section class="panel full">
+  <h2>Demo trade history</h2>
+  <div id="paperHistory" class="note">No demo trades recorded yet.</div>
+  <p class="note">Simulator uses simplified quote-price units, not broker lot sizes, contract specifications, leverage, spreads, commissions, swaps, or currency conversion. Results are for practice only.</p>
+ </section>
+
  <section class="panel full">
   <h2>System notes & data integrity</h2>
   <p class="note" id="dataNote">No candle data loaded. Live Forex can be fetched from Twelve Data. OTC requires a separate verified OTC feed and is not provided by this Forex API.</p>
@@ -258,21 +291,22 @@ function openPaper(){
  paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString()};
  renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
 }
-function closePaper(){
+function closePaper(exitOverride=null,reason='Manually closed'){
  if(!paperTrade||!lastAnalysis)return;
- const exit=lastAnalysis.last.close,sign=paperTrade.side==='BUY'?1:-1;
+ const exit=Number.isFinite(exitOverride)?exitOverride:lastAnalysis.last.close,sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  const pnl=(exit-paperTrade.entry)*sign*units;
- paperHistory.push({...paperTrade,exit,pnl,closedAt:new Date().toLocaleString()});
- paperBalance+=pnl;paperTrade=null;renderPaper();$('paperStatus').textContent='Demo position closed. Virtual P/L: '+pnl.toFixed(5)+' points.';
+ paperHistory.push({...paperTrade,exit,pnl,reason,closedAt:new Date().toLocaleString()});
+ paperHistory=paperHistory.slice(-50);try{localStorage.setItem('abidPaperHistoryV3',JSON.stringify(paperHistory))}catch{}
+ paperBalance+=pnl;paperTrade=null;renderPaper();$('paperStatus').textContent=reason+'. Virtual P/L: '+pnl.toFixed(5)+' points.';
 }
 function updatePaperMark(){
  if(!paperTrade||!lastAnalysis)return;
  const sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;
- if((paperTrade.side==='BUY'&&lastAnalysis.last.close<=paperTrade.stop)||(paperTrade.side==='SELL'&&lastAnalysis.last.close>=paperTrade.stop)){paperTrade.unrealized=-paperTrade.riskPoints;paperTrade.stopHit=true;}
- if((paperTrade.side==='BUY'&&lastAnalysis.last.close>=paperTrade.target)||(paperTrade.side==='SELL'&&lastAnalysis.last.close<=paperTrade.target)){paperTrade.unrealized=paperTrade.riskPoints*2;paperTrade.targetHit=true;}
+ if((paperTrade.side==='BUY'&&lastAnalysis.last.close<=paperTrade.stop)||(paperTrade.side==='SELL'&&lastAnalysis.last.close>=paperTrade.stop)){closePaper(paperTrade.stop,'Demo stop-loss reached');return;}
+ if((paperTrade.side==='BUY'&&lastAnalysis.last.close>=paperTrade.target)||(paperTrade.side==='SELL'&&lastAnalysis.last.close<=paperTrade.target)){closePaper(paperTrade.target,'Demo take-profit reached');return;}
  renderPaper();
 }
 $('mtfBtn').onclick=runMtfScan;
