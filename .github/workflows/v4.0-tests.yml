@@ -1,0 +1,17 @@
+name: V4.0 V3.1-base tests
+on:
+  push:
+    branches: [v4.0-from-v3.1]
+  pull_request:
+    branches: [main]
+jobs:
+  dashboard-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/v4-smoke.test.mjs tests/v4-browser.test.mjs
