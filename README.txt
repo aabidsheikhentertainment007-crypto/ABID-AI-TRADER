@@ -78,5 +78,8 @@ At least 25 candles are needed for analysis; 200 or more rows are recommended to
 ## Android and iPhone installation
 - The site is configured as a Progressive Web App (PWA), with a web manifest, app icon, offline app-shell cache, standalone display mode, and mobile safe-area/touch sizing.
 - Android: open the deployed site in Chrome, tap Install app when shown (or browser menu -> Install app / Add to Home Screen).
-- iPhone/iPad: open the deployed site in Safari, tap Share, then Add to Home Screen. Launch it from the new home-screen icon.
+- iPhone: open the deployed HTTPS site in Safari (not an in-app browser), tap Share -> Add to Home Screen -> Add. Launch it from the new home-screen icon.
+- iPad: use Safari -> Share -> Add to Home Screen. On iPadOS desktop browsing mode, install support is detected using touch capability as well.
+- Android: open the deployed HTTPS site in Chrome; use the Install app prompt or browser menu -> Install app / Add to Home Screen.
+- Keep the service worker enabled. On a new deployment, open the site online once so the updated app shell can refresh. The service worker uses network-first navigation with a cached fallback; live API data still needs internet.
 - Offline mode can reopen the app shell, but live Forex/OTC data requests require an internet connection. Saved demo data and browser-local paper-trade history stay on that device/browser.
