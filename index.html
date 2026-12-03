@@ -252,7 +252,7 @@ function drawChart(){
  data.forEach((c,i)=>{const x=45+i*step+step/2,y=v=>18+(max-v)*(H-36)/(max-min),up=c.close>=c.open;ctx.strokeStyle=up?'#23d6a0':'#ff6b7a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-bodyW/2,top,bodyW,Math.max(1,bottom-top));});
 }
 function loadDemo(){
- candles=[];let p=$('market').value==='OTC'?1.2345:1.0845;
+ $('source').value='demo';$('liveBtn').style.display='none';$('manualArea').classList.add('hidden');candles=[];let p=$('market').value==='OTC'?1.2345:1.0845;
  for(let i=0;i<260;i++){let drift=Math.sin(i/16)*.00025+(i>160?.000012:-.000004),o=p,change=drift+(Math.random()-.49)*.00065,cl=o+change,h=Math.max(o,cl)+Math.random()*.0002,l=Math.min(o,cl)-Math.random()*.0002;candles.push({time:'Demo '+(i+1),open:o,high:h,low:l,close:cl,volume:100+Math.random()*900});p=cl}
  $('feedStatus').textContent='● SYNTHETIC DEMO DATA · NOT MARKET PRICES';$('feedStatus').style.color='var(--amber)';analyze();
 }
@@ -378,8 +378,8 @@ $('paperClose').onclick=closePaper;
 $('paperBalance').addEventListener('change',()=>{if(!paperTrade){paperBalance=Math.max(100,Number($('paperBalance').value)||10000);try{localStorage.setItem('abidPaperBalanceV3',String(paperBalance))}catch{}}renderPaper();});
 $('paperRisk').addEventListener('change',()=>{let v=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1));$('paperRisk').value=v;});
 
-$('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
-$('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
+$('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('liveBtn').style.display='none';$('manualArea').classList.add('hidden');$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
+$('loadPaste').onclick=()=>{try{$('source').value='manual';$('liveBtn').style.display='none';candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
 $('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
