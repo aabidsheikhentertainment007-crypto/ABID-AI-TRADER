@@ -224,6 +224,7 @@ function clearAnalysisForSelectionChange(){
  $('mtfCombined').textContent='—';$('mtfCombinedNote').textContent='No confirmation yet';$('mtfEntry').textContent=$('mtfStop').textContent=$('mtfTarget').textContent='—';
  $('mtfStatus').textContent='Selection changed. Run a new scan after connecting live data.';
  $('dataNote').textContent='Selection changed. Load new data for the selected market, pair and timeframe.';
+ $('feedStatus').textContent='● SELECTION CHANGED · LOAD FRESH DATA';$('feedStatus').style.color='var(--amber)';$('chartNote').textContent='Load fresh candles for the selected market, pair and timeframe.';
  $('paperOpen').disabled=true;drawChart();
 }
 function analyze(){
@@ -369,7 +370,7 @@ function openPaper(){
 }
 function closePaper(exitOverride=null,reason='Manually closed'){
  if(!paperTrade)return;
- const exit=Number.isFinite(exitOverride)?exitOverride:(lastAnalysis?.last?.close??paperTrade.lastMark??paperTrade.entry),sign=paperTrade.side==='BUY'?1:-1;
+ const sameFeed=paperTrade.symbol===$('pair').value&&(!paperTrade.market||paperTrade.market===$('market').value)&&(!paperTrade.source||paperTrade.source===$('source').value);const currentMark=sameFeed?(lastAnalysis?.last?.close??paperTrade.lastMark??paperTrade.entry):(paperTrade.lastMark??paperTrade.entry);const exit=Number.isFinite(exitOverride)?exitOverride:currentMark,sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  const pnl=(exit-paperTrade.entry)*sign*units;
  paperHistory.push({...paperTrade,exit,pnl,reason,closedAt:new Date().toLocaleString()});
