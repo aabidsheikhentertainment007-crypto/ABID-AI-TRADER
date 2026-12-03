@@ -1,4 +1,4 @@
-# ABID AI TRADER V3.3
+# ABID AI TRADER V4.0
 
 Educational market-analysis dashboard for manually reviewed Forex candle data.
 
@@ -20,6 +20,15 @@ Timeframes: M1, M5, M15, M30, H1, H4.
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
 - OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+
+
+## V4.0 market structure and price action
+- Detects recent confirmed swing highs/lows and describes structure as bullish HH/HL, bearish LH/LL, or mixed/range.
+- Displays the nearest confirmed swing support below price and resistance above price from the currently loaded candle dataset.
+- Describes selected latest-candle patterns: doji, bullish/bearish engulfing, hammer/lower rejection, and shooting-star/upper rejection.
+- Compares current ATR with the recent median ATR to label volatility low, normal, high, or warming up.
+- Checks whether the latest candle has wicked beyond or closed outside the preceding 20-candle range; rejection labels are possible traps, not proof of manipulation.
+- These diagnostics are informational and do not independently guarantee or determine a BUY/SELL signal. Results depend on the selected dataset and timeframe.
 
 ## V3.3 features
 - Optional browser notifications for BUY/SELL signal changes after a previous analysis exists; alerts do not place orders.
