@@ -177,7 +177,7 @@ $('source').addEventListener('change',()=>{
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
 });
-$('liveBtn').style.display='none';
+$('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
 $('liveBtn').onclick=async()=>{
  if($('market').value!=='Live Forex'){
   alert('Twelve Data is for Live Forex only. It is not a Quotex OTC feed.');
