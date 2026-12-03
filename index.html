@@ -172,7 +172,11 @@ function decide(ind,i){
 }
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
- const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];\n lastAnalysis={ind,index:i,decision:d,last};\n signalHistory.push({time:new Date().toLocaleString(),pair:$('pair').value,tf:$('tf').value,signal:d.signal,score:Math.abs(d.votes)+'/6',close:last.close});\n signalHistory=signalHistory.slice(-30);\n try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}\n renderSignalHistory();
+ const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];\n lastAnalysis={ind,index:i,decision:d,last};
+ signalHistory.push({time:new Date().toLocaleString(),pair:$('pair').value,tf:$('tf').value,signal:d.signal,score:Math.abs(d.votes)+'/6',close:last.close});
+ signalHistory=signalHistory.slice(-30);
+ try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}
+ renderSignalHistory();
  $('candleCount').textContent=candles.length;$('lastClose').textContent=fmt(last.close);$('trend').textContent=ind.e9[i]>ind.e20[i]?'Bullish':'Bearish';$('score').textContent=Math.abs(d.votes)+'/'+(i>=199?6:5);
  $('signal').textContent=d.signal;$('signal').className=d.signal.toLowerCase();$('confidence').textContent=Math.round(Math.abs(d.votes)/(i>=199?6:5)*100)+'%';
  $('reason').textContent=d.why.join(' · ')+(d.r===null?'':' · RSI '+d.r.toFixed(1))+' · Confluence score is not a probability.';
@@ -205,7 +209,14 @@ function loadDemo(){
  for(let i=0;i<260;i++){let drift=Math.sin(i/16)*.00025+(i>160?.000012:-.000004),o=p,change=drift+(Math.random()-.49)*.00065,cl=o+change,h=Math.max(o,cl)+Math.random()*.0002,l=Math.min(o,cl)-Math.random()*.0002;candles.push({time:'Demo '+(i+1),open:o,high:h,low:l,close:cl,volume:100+Math.random()*900});p=cl}
  $('feedStatus').textContent='● SYNTHETIC DEMO DATA · NOT MARKET PRICES';$('feedStatus').style.color='var(--amber)';analyze();
 }
-const intervalMap={M1:'1min',M5:'5min',M15:'15min',M30:'30min',H1:'1h',H4:'4h'};\nlet lastAnalysis=null;\nlet paperTrade=null;\nlet paperHistory=[];\nlet paperBalance=10000;\nlet mtfResults=null;\nlet signalHistory=[];\ntry{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}\ntry{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
+const intervalMap={M1:'1min',M5:'5min',M15:'15min',M30:'30min',H1:'1h',H4:'4h'};
+let lastAnalysis=null;
+let paperTrade=null;
+let paperHistory=[];
+let paperBalance=10000;
+let mtfResults=null;
+let signalHistory=[];\ntry{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}
+try{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
 $('source').addEventListener('change',()=>{
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
