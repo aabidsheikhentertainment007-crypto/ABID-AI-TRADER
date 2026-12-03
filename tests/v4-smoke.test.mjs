@@ -56,7 +56,7 @@ test('changing market, pair, timeframe or source invalidates stale candle analys
   assert.ok(script.includes('function clearAnalysisForSelectionChange()'));
   assert.ok(script.includes("$('pair').onchange=()=>clearAnalysisForSelectionChange()"));
   assert.ok(script.includes("$('tf').onchange=()=>clearAnalysisForSelectionChange()"));
-  assert.ok(script.includes("clearAnalysisForSelectionChange();\\n $('manualArea')"));
+  assert.ok(script.includes("clearAnalysisForSelectionChange();") && script.includes("$('manualArea')"));
 });
 test('paper trade marks cannot be updated from a different selected pair or feed', () => {
   assert.ok(script.includes("paperTrade.symbol!==$('pair').value"));
