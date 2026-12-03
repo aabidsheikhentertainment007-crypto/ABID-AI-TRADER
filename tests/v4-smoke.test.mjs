@@ -27,6 +27,30 @@ test('walk-forward backtest uses chronological holdout and risk levels', () => {
   assert.ok(script.includes('ind.atr[i]*1.5'));
   assert.ok(script.includes('entry+sign*risk*2'));
 });
+
+test('dashboard exposes only requested M1 M5 M15 choices and no fake custom pair', () => {
+  const timeframe = html.match(/<select id="tf">([\s\S]*?)<\/select>/)?.[1] || '';
+  assert.match(timeframe, /<option>M1<\/option>/);
+  assert.match(timeframe, /<option selected>M5<\/option>/);
+  assert.match(timeframe, /<option>M15<\/option>/);
+  assert.doesNotMatch(timeframe, /M30|H1|H4/);
+  assert.doesNotMatch(html.match(/<select id="pair">([\s\S]*?)<\/select>/)?.[1] || '', /Custom/);
+});
+test('signal score is shown as a confluence count, not a probability percentage', () => {
+  assert.ok(html.includes('CONFLUENCE SCORE'));
+  assert.ok(script.includes("$('confidence').textContent=Math.abs(d.votes)+'/'+(i>=199?6:5)"));
+  assert.ok(!script.includes("Math.round(Math.abs(d.votes)/(i>=199?6:5)*100)+'%'"));
+});
+test('browser-stored history strings are escaped before HTML rendering', () => {
+  assert.ok(script.includes('function escHtml(value)'));
+  assert.ok(script.includes('escHtml(x.time)'));
+  assert.ok(script.includes('escHtml(t.symbol)'));
+});
+test('OTC is clearly marked as unavailable and is not wired to Forex data', () => {
+  assert.ok(html.includes('OTC · NOT CONNECTED'));
+  assert.ok(script.includes("if($('market').value!=='Live Forex'||$('source').value!=='live')"));
+});
+
 test('dashboard has no duplicate HTML ids', () => {
   const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
   const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
