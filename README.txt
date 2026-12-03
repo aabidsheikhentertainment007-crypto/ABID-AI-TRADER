@@ -14,12 +14,12 @@ Educational market-analysis dashboard for manually reviewed Forex candle data.
 
 ## Supported symbols and timeframes
 Symbols: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF, NZD/USD, XAU/USD.
-Timeframes: M1, M5, M15, M30, H1, H4.
+Dashboard timeframe choices: M1, M5, M15 only. The server endpoint also accepts 30min, 1h and 4h for internal/API compatibility.
 
 ## Other data options
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
-- OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+- OTC selection is explicitly marked NOT CONNECTED. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
 
 
 ## V4.0 upgrades (built from the V3.1 dashboard)
