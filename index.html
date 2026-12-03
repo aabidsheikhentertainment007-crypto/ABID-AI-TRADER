@@ -66,6 +66,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
  <section class="panel">
   <h2>AI-assisted signal analysis</h2>
   <div class="signal"><div><div class="sub">CURRENT ANALYSIS</div><strong id="signal" class="wait">WAIT</strong></div><div style="text-align:right"><div class="sub">CONFLUENCE</div><strong id="confidence">—</strong></div></div>
+  <div class="actions" style="margin-top:10px"><button id="alertsBtn" class="secondary" type="button">Enable browser alerts</button><span class="note" id="alertStatus">Alerts off · only signal changes are notified</span></div>
   <p id="reason" class="note" style="line-height:1.7;margin:12px 0">Import candles or load demo data, then analyze.</p>
   <div class="indicators">
    <div class="ind"><span>EMA 9 / 20</span><b id="ema920">—</b></div>
@@ -77,14 +78,14 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   </div>
  </section>
  <section class="panel full">
-  <h2>Historical next-candle test</h2>
+  <h2>Historical next-candle test · chronological final 30%</h2>
   <div class="metrics" style="margin:0">
-   <div class="metric"><div class="k">Signals tested</div><div class="v" id="tested">—</div></div>
+   <div class="metric"><div class="k">Holdout signals tested</div><div class="v" id="tested">—</div></div>
    <div class="metric"><div class="k">Correct direction</div><div class="v" id="correct">—</div></div>
    <div class="metric"><div class="k">Observed hit rate</div><div class="v" id="hitRate">—</div></div>
    <div class="metric"><div class="k">Wait / skipped</div><div class="v" id="skipped">—</div></div>
   </div>
-  <p class="note">This is a simple in-sample next-candle direction check, not a validated trading strategy. It excludes fees, spread, slippage, OTC payout rules and execution delays. Do not interpret it as a forecast or guaranteed win rate.</p>
+  <p class="note">This checks fixed signal rules on the final 30% of candles in chronological order. It is a small historical holdout check, not a validated strategy or forecast; it excludes fees, spread, slippage, OTC payout rules and execution delays. A small sample can be misleading.</p>
  </section>
 
  <section class="panel full">
@@ -187,8 +188,10 @@ function decide(ind,i){
 }
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
+ const previousSignal=lastAnalysis?.decision?.signal||null;
  const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];
  lastAnalysis={ind,index:i,decision:d,last};
+ if(previousSignal&&previousSignal!==d.signal&&d.signal!=='WAIT')notifySignalChange(d,last);
  signalHistory.push({time:new Date().toLocaleString(),pair:$('pair').value,tf:$('tf').value,signal:d.signal,score:Math.abs(d.votes)+'/6',close:last.close});
  signalHistory=signalHistory.slice(-30);
  try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}
@@ -201,13 +204,44 @@ function analyze(){
  $('bb').textContent=last.close>ind.bbUp[i]?'Above upper':last.close<ind.bbLow[i]?'Below lower':last.close>ind.bbMid[i]?'Upper half':'Lower half';$('atr').textContent=fmt(ind.atr[i]);
  backtest(ind);drawChart();renderPaper();updatePaperMark();
  $('feedStatus').textContent='● '+$('market').value.toUpperCase()+' · '+$('source').value.toUpperCase()+' DATA';$('feedStatus').style.color='var(--amber)';
- $('dataNote').textContent=candles.length+' candles loaded for '+$('pair').value+' / '+$('tf').value+' under '+$('market').value+'. Data is imported or demo—not a live feed.';
+ $('dataNote').textContent=($('market').value==='Live Forex'&&$('source').value==='live')
+  ? candles.length+' Twelve Data Forex candles loaded for '+$('pair').value+' / '+$('tf').value+'. Snapshot data only; not OTC or a continuous tick stream.'
+  : candles.length+' candles loaded for '+$('pair').value+' / '+$('tf').value+' under '+$('market').value+'. Imported or synthetic demo data; not a live feed.';
 }
 function backtest(ind){
  let n=0,w=0,skip=0;
- for(let i=24;i<candles.length-1;i++){let d=decide(ind,i);if(d.signal==='WAIT'){skip++;continue}n++;let next=candles[i+1].close-candles[i].close;if((d.signal==='BUY'&&next>0)||(d.signal==='SELL'&&next<0))w++}
+ const testStart=Math.max(24,Math.floor(candles.length*.7));
+ for(let i=testStart;i<candles.length-1;i++){
+  const d=decide(ind,i);
+  if(d.signal==='WAIT'){skip++;continue}
+  n++;
+  const next=candles[i+1].close-candles[i].close;
+  if((d.signal==='BUY'&&next>0)||(d.signal==='SELL'&&next<0))w++;
+ }
  $('tested').textContent=n;$('correct').textContent=n?w:'—';$('hitRate').textContent=n?(100*w/n).toFixed(1)+'%':'—';$('skipped').textContent=skip;
 }
+function updateAlertUi(){
+ const btn=$('alertsBtn'),status=$('alertStatus');
+ if(!btn||!status)return;
+ const supported='Notification' in window;
+ btn.disabled=!supported;
+ btn.textContent=alertsEnabled?'Disable browser alerts':'Enable browser alerts';
+ status.textContent=!supported?'Browser notifications are not supported here':alertsEnabled?'Alerts enabled · BUY/SELL changes only':'Alerts off · only signal changes are notified';
+}
+function notifySignalChange(decision,last){
+ if(!alertsEnabled||!('Notification' in window)||Notification.permission!=='granted')return;
+ try{new Notification('ABID AI TRADER · '+decision.signal,{body:$('pair').value+' '+$('tf').value+' · Close '+fmt(last.close)+' · Analysis alert only; no order placed.'})}catch{}
+}
+$('alertsBtn').onclick=async()=>{
+ if(!('Notification' in window)){ $('alertStatus').textContent='This browser does not support notifications';return; }
+ if(alertsEnabled){alertsEnabled=false;try{localStorage.setItem('abidSignalAlertsV33','false')}catch{}updateAlertUi();return;}
+ let permission=Notification.permission;
+ if(permission!=='granted')permission=await Notification.requestPermission();
+ alertsEnabled=permission==='granted';
+ try{localStorage.setItem('abidSignalAlertsV33',String(alertsEnabled))}catch{}
+ updateAlertUi();
+ if(!alertsEnabled)$('alertStatus').textContent='Permission not granted · alerts remain off';
+};
 function fmt(n){return Number(n).toLocaleString(undefined,{maximumFractionDigits:6})}
 function drawChart(){
  const cv=$('chart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
@@ -227,6 +261,8 @@ function loadDemo(){
 }
 const intervalMap={M1:'1min',M5:'5min',M15:'15min',M30:'30min',H1:'1h',H4:'4h'};
 let lastAnalysis=null;
+let alertsEnabled=false;
+try{alertsEnabled=localStorage.getItem('abidSignalAlertsV33')==='true'}catch{}
 let paperTrade=null;
 let paperHistory=[];
 let paperBalance=10000;
@@ -352,13 +388,15 @@ function openPaper(){
  const riskPct=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1)),riskDist=lastAnalysis.ind.atr[lastAnalysis.index]*1.5;
  if(!Number.isFinite(riskDist)||riskDist<=0){alert('ATR is not ready; load more candles.');return;}
  const entry=lastAnalysis.last.close,side=lastAnalysis.decision.signal,sign=side==='BUY'?1:-1;
- paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString(),openedDate:localDayKey()};
+ paperTrade={symbol:$('pair').value,side,entry,lastMark:entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString(),openedDate:localDayKey()};
  try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
 }
 function closePaper(exitOverride=null,reason='Manually closed'){
- if(!paperTrade||!lastAnalysis)return;
- const exit=Number.isFinite(exitOverride)?exitOverride:lastAnalysis.last.close,sign=paperTrade.side==='BUY'?1:-1;
+ if(!paperTrade)return;
+ const fallbackExit=Number(paperTrade.lastMark);
+ const exit=Number.isFinite(exitOverride)?exitOverride:(lastAnalysis?.last?.close??(Number.isFinite(fallbackExit)?fallbackExit:paperTrade.entry));
+ const sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  const pnl=(exit-paperTrade.entry)*sign*units;
  paperHistory.push({...paperTrade,exit,pnl,reason,closedAt:new Date().toLocaleString()});
@@ -369,7 +407,9 @@ function updatePaperMark(){
  if(!paperTrade||!lastAnalysis)return;
  const sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
+ paperTrade.lastMark=lastAnalysis.last.close;
  paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;
+ try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  $('paperUpdated').textContent='Last P/L refresh: '+new Date().toLocaleString()+' · latest analyzed candle close '+lastAnalysis.last.close;
  if((paperTrade.side==='BUY'&&lastAnalysis.last.close<=paperTrade.stop)||(paperTrade.side==='SELL'&&lastAnalysis.last.close>=paperTrade.stop)){closePaper(paperTrade.stop,'Demo stop-loss reached');return;}
  if((paperTrade.side==='BUY'&&lastAnalysis.last.close>=paperTrade.target)||(paperTrade.side==='SELL'&&lastAnalysis.last.close<=paperTrade.target)){closePaper(paperTrade.target,'Demo take-profit reached');return;}
@@ -386,7 +426,13 @@ $('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
 $('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
-$('pair').onchange=()=>{if($('pair').value==='Custom'){$('pair').insertAdjacentHTML('afterend','<input id="customPair" placeholder="e.g. GBP/JPY" style="margin-top:6px">')}};
-renderPaper();renderSignalHistory();
+$('pair').onchange=()=>{
+ const old=$('customPair');if(old)old.remove();
+ if($('pair').value==='Custom'){
+  const input=document.createElement('input');input.id='customPair';input.placeholder='Custom pair label (CSV/manual data only)';input.style.marginTop='6px';input.style.width='100%';input.style.padding='10px';input.style.borderRadius='9px';input.style.background='#091525';input.style.color='var(--text)';input.style.border='1px solid var(--line)';
+  $('pair').insertAdjacentElement('afterend',input);
+ }
+};
+updateAlertUi();renderPaper();renderSignalHistory();
 </script>
 </body></html>
