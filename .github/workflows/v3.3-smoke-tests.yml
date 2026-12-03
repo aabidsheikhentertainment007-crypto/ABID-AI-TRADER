@@ -1,4 +1,4 @@
-name: V3.3 smoke tests
+name: V4.0 smoke tests
 
 on:
   push:
