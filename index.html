@@ -1,112 +1,183 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ABID AI TRADER</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ABID AI TRADER V2.0</title>
 <style>
-:root{--bg:#090e18;--panel:#111a2a;--panel2:#172338;--text:#eef4ff;--muted:#91a2bd;--line:#263650;--green:#22c78a;--red:#ff647c;--blue:#73a7ff;--gold:#f3c969}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#14213a 0,#090e18 42%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-.wrap{max-width:1100px;margin:auto;padding:24px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#477fff,#24d6a0);display:grid;place-items:center;color:#07111d;font-weight:900;font-size:19px}
-h1{font-size:22px;margin:0;letter-spacing:.5px}.sub{color:var(--muted);font-size:12px;margin-top:3px;letter-spacing:1.2px}
-.pill{border:1px solid #6e5728;color:var(--gold);background:#33291566;padding:8px 12px;border-radius:30px;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.card,.panel{background:linear-gradient(145deg,#152239,#101827);border:1px solid var(--line);border-radius:17px;padding:17px}
-.k{color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}.v{font-size:21px;font-weight:750;margin-top:7px}.small{font-size:12px;color:var(--muted);margin-top:4px}
-.main{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.panel h2{font-size:16px;margin:0 0 14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}input,select,textarea{width:100%;background:#0b1321;border:1px solid #31425e;color:var(--text);border-radius:10px;padding:11px;font:inherit;outline:none}textarea{min-height:100px;resize:vertical;font-size:13px}
-button{border:0;border-radius:11px;background:linear-gradient(90deg,#4b83ff,#24c99b);color:#06111d;font-weight:800;padding:12px 16px;cursor:pointer;width:100%;margin-top:13px}
-.signal{border-radius:15px;padding:18px;background:#0c1523;border:1px solid var(--line);margin-top:12px}.signalword{font-size:28px;font-weight:900;letter-spacing:1px}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--gold)}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}.metric{background:#0b1422;padding:11px;border-radius:11px}.metric b{display:block;font-size:17px;margin-top:4px}
-.history{margin-top:14px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}
-.notice{margin-top:16px;padding:13px 15px;border:1px solid #6b5528;background:#30271366;color:#e8d6a8;border-radius:12px;font-size:12px;line-height:1.5}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.wrap{padding:17px 13px 35px}.v{font-size:18px}}
+:root{--bg:#08111f;--panel:#101d30;--panel2:#13243a;--line:#233852;--text:#eaf2ff;--muted:#91a4bd;--green:#23d6a0;--red:#ff6b7a;--amber:#f7bd54;--blue:#65aaff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#122b46 0,#08111f 45%);color:var(--text);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
+.wrap{max-width:1300px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#1dd6a1,#388bff);display:grid;place-items:center;color:#061321;font-weight:900;font-size:18px}
+h1{font-size:23px;margin:0;letter-spacing:.4px}.sub{color:var(--muted);font-size:12px}.status{border:1px solid var(--line);background:#0e1a2b;border-radius:99px;padding:8px 12px;color:var(--amber);font-size:12px}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.panel{background:linear-gradient(180deg,rgba(19,36,58,.96),rgba(13,26,43,.96));border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 30px #0002}.panel h2{font-size:14px;margin:0 0 14px;color:#cfe1f8;letter-spacing:.5px;text-transform:uppercase}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 6px}.field select,.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:#091525;color:var(--text);padding:10px;outline:none}
+button,.filebtn{border:0;border-radius:9px;padding:10px 14px;background:linear-gradient(135deg,#22c99b,#388bff);color:#061321;font-weight:800;cursor:pointer}
+button.secondary{background:#1b304a;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}.note{color:var(--muted);font-size:11px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.metric{background:#0b192a;border:1px solid var(--line);padding:12px;border-radius:12px}.metric .k{font-size:10px;color:var(--muted);text-transform:uppercase}.metric .v{font-size:19px;font-weight:800;margin-top:5px}
+.signal{border-radius:13px;padding:14px;border:1px solid var(--line);background:#0b192a;display:flex;justify-content:space-between;align-items:center;gap:12px}.signal strong{font-size:23px}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--amber)}
+canvas{width:100%;height:270px;display:block;background:#0a1727;border:1px solid var(--line);border-radius:12px}
+.indicators{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.ind{background:#0b192a;border:1px solid var(--line);border-radius:10px;padding:10px}.ind span{display:block;color:var(--muted);font-size:10px}.ind b{font-size:15px}
+textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;font-size:12px}
+.full{grid-column:1/-1}.hidden{display:none}.footer{margin:18px 2px;color:var(--muted);font-size:11px}.pill{display:inline-block;padding:3px 7px;border-radius:99px;background:#19324c;color:#9bc7ff;font-size:10px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:440px){.wrap{padding:12px}.controls{grid-template-columns:1fr 1fr}.indicators{grid-template-columns:repeat(2,1fr)}h1{font-size:19px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="logo">A</div><div><h1>ABID AI TRADER</h1><div class="sub">FOREX ANALYSIS TERMINAL · V1.0</div></div></div>
- <div class="pill">● EDUCATIONAL DEMO · NOT LIVE DATA</div>
+ <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V2.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
+ <div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div>
 </header>
+
+<div class="panel">
+ <h2>Market & data controls</h2>
+ <div class="controls">
+  <div class="field"><label>MARKET ENGINE</label><select id="market"><option>Live Forex</option><option>OTC</option></select></div>
+  <div class="field"><label>TRADING PAIR</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>NZD/USD</option><option>XAU/USD</option><option>Custom</option></select></div>
+  <div class="field"><label>TIMEFRAME</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option></select></div>
+  <div class="field"><label>DATA SOURCE</label><select id="source"><option value="csv">CSV / Imported candles</option><option value="manual">Paste OHLC</option><option value="demo">Demo sample data</option></select></div>
+ </div>
+ <div class="actions">
+  <label class="filebtn" for="csvFile">Import CSV</label><input class="hidden" id="csvFile" type="file" accept=".csv,text/csv">
+  <button id="demoBtn" class="secondary">Load demo data</button><button id="analyzeBtn">Analyze candles</button>
+  <span class="note">CSV columns: timestamp,open,high,low,close,volume (header optional)</span>
+ </div>
+ <div id="manualArea" class="hidden" style="margin-top:12px">
+  <div class="field"><label>PASTE OHLC CSV — one candle per row</label><textarea id="ohlcInput" placeholder="timestamp,open,high,low,close,volume&#10;2026-01-01 10:00,1.0800,1.0810,1.0790,1.0805,120"></textarea></div>
+  <div class="actions"><button id="loadPaste">Load pasted candles</button></div>
+ </div>
+</div>
+
+<div class="metrics">
+ <div class="metric"><div class="k">Candles loaded</div><div class="v" id="candleCount">0</div></div>
+ <div class="metric"><div class="k">Latest close</div><div class="v" id="lastClose">—</div></div>
+ <div class="metric"><div class="k">Trend</div><div class="v" id="trend">—</div></div>
+ <div class="metric"><div class="k">Confluence score</div><div class="v" id="score">—</div></div>
+</div>
+
 <div class="grid">
- <div class="card"><div class="k">Selected pair</div><div class="v" id="pairCard">EUR/USD</div><div class="small">Manual candle input</div></div>
- <div class="card"><div class="k">Timeframe</div><div class="v" id="tfCard">M5</div><div class="small">Chosen by you</div></div>
- <div class="card"><div class="k">EMA 20</div><div class="v" id="ema20Card">—</div><div class="small">Calculated from closes</div></div>
- <div class="card"><div class="k">EMA 50</div><div class="v" id="ema50Card">—</div><div class="small">Calculated from closes</div></div>
-</div>
-<div class="main">
  <section class="panel">
-  <h2>Market input</h2>
-  <div class="fields">
-   <div><label for="pair">Forex pair</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>USD/CHF</option><option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option></select></div>
-   <div><label for="tf">Timeframe</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option><option>H1</option></select></div>
-  </div>
-  <div style="margin-top:13px"><label for="closes">Closing prices (oldest to newest, comma-separated)</label><textarea id="closes" placeholder="Paste at least 50 closing prices, e.g. 1.08210, 1.08230, 1.08220 ..."></textarea></div>
-  <div class="small">Use historical candle close prices from a data source you are authorised to access. At least 50 values are needed for EMA 50.</div>
-  <button id="analyse">Analyse candles</button>
-  <div class="notice">This prototype does not connect to Quotex, place trades, or fetch live prices. It calculates indicators from prices you provide. A signal is not a prediction or a guarantee.</div>
+  <h2>Price chart · closing prices</h2>
+  <canvas id="chart" width="1000" height="300"></canvas>
+  <div class="note" style="margin-top:8px">Chart uses imported/demo candles. It is not a broker chart or a live price stream.</div>
  </section>
  <section class="panel">
-  <h2>Strategy result</h2>
-  <div class="signal">
-   <div class="k">Current analysis</div>
-   <div class="signalword wait" id="signal">WAIT</div>
-   <div class="small" id="reason">Enter 50 or more closing prices to calculate the strategy.</div>
-   <div class="metrics">
-    <div class="metric"><span class="k">RSI 14</span><b id="rsi">—</b></div>
-    <div class="metric"><span class="k">EMA 20</span><b id="ema20">—</b></div>
-    <div class="metric"><span class="k">EMA 50</span><b id="ema50">—</b></div>
-   </div>
-  </div>
-  <div class="history"><h2 style="margin-top:18px">Analysis history</h2>
-   <table><thead><tr><th>Time</th><th>Pair</th><th>TF</th><th>Result</th></tr></thead><tbody id="history"><tr><td colspan="4" style="color:#91a2bd">No analysis yet</td></tr></tbody></table>
+  <h2>AI-assisted signal analysis</h2>
+  <div class="signal"><div><div class="sub">CURRENT ANALYSIS</div><strong id="signal" class="wait">WAIT</strong></div><div style="text-align:right"><div class="sub">CONFLUENCE</div><strong id="confidence">—</strong></div></div>
+  <p id="reason" class="note" style="line-height:1.7;margin:12px 0">Import candles or load demo data, then analyze.</p>
+  <div class="indicators">
+   <div class="ind"><span>EMA 9 / 20</span><b id="ema920">—</b></div>
+   <div class="ind"><span>EMA 50 / 200</span><b id="ema50200">—</b></div>
+   <div class="ind"><span>RSI 14</span><b id="rsi">—</b></div>
+   <div class="ind"><span>MACD histogram</span><b id="macd">—</b></div>
+   <div class="ind"><span>Bollinger position</span><b id="bb">—</b></div>
+   <div class="ind"><span>ATR 14</span><b id="atr">—</b></div>
   </div>
  </section>
+ <section class="panel full">
+  <h2>Historical next-candle test</h2>
+  <div class="metrics" style="margin:0">
+   <div class="metric"><div class="k">Signals tested</div><div class="v" id="tested">—</div></div>
+   <div class="metric"><div class="k">Correct direction</div><div class="v" id="correct">—</div></div>
+   <div class="metric"><div class="k">Observed hit rate</div><div class="v" id="hitRate">—</div></div>
+   <div class="metric"><div class="k">Wait / skipped</div><div class="v" id="skipped">—</div></div>
+  </div>
+  <p class="note">This is a simple in-sample next-candle direction check, not a validated trading strategy. It excludes fees, spread, slippage, OTC payout rules and execution delays. Do not interpret it as a forecast or guaranteed win rate.</p>
+ </section>
+ <section class="panel full">
+  <h2>System notes & data integrity</h2>
+  <p class="note" id="dataNote">No candle data loaded. OTC and Live Forex are separate labels only; select the correct source for the data you import.</p>
+  <p class="note">No automatic orders. No broker connection. No real-time feed is connected in this version. OTC prices can be proprietary to a platform; Live Forex candles must not be substituted for OTC candles.</p>
+ </section>
 </div>
+<div class="footer">ABID AI TRADER V2.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
 </div>
 <script>
+let candles=[];
 const $=id=>document.getElementById(id);
-function ema(values, period){
- const k=2/(period+1); let result=values[0];
- for(let i=1;i<values.length;i++) result=values[i]*k+result*(1-k);
- return result;
-}
-function rsi(values, period=14){
- let gains=0,losses=0;
- for(let i=values.length-period;i<values.length;i++){
-  const d=values[i]-values[i-1]; if(d>0)gains+=d; else losses-=d;
+function parseCSV(text){
+ const rows=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/).filter(Boolean);
+ if(rows.length<3) throw Error('At least 2 candle rows are required.');
+ let start=0, first=rows[0].toLowerCase();
+ if(first.includes('open')||first.includes('close')||first.includes('timestamp')) start=1;
+ const out=[];
+ for(let i=start;i<rows.length;i++){
+  const c=rows[i].split(',').map(x=>x.trim().replace(/^"|"$/g,''));
+  if(c.length<5) continue;
+  const nums=c.slice(1,5).map(Number);
+  if(nums.some(n=>!Number.isFinite(n))) continue;
+  const [o,h,l,cl]=nums;
+  if(h<Math.max(o,cl,l)||l>Math.min(o,cl,h)) continue;
+  out.push({time:c[0],open:o,high:h,low:l,close:cl,volume:Number(c[5])||0});
  }
- const avgGain=gains/period, avgLoss=losses/period;
- if(avgLoss===0)return 100;
- return 100-(100/(1+avgGain/avgLoss));
+ if(out.length<2) throw Error('No valid OHLC rows found. Check CSV columns and numbers.');
+ return out;
 }
-function analyse(){
- const values=$('closes').value.split(/[,\s]+/).map(Number).filter(Number.isFinite);
- if(values.length<50 || values.some(v=>v<=0)){
-  alert('Please enter at least 50 valid positive closing prices, oldest to newest.');return;
- }
- const e20=ema(values,20),e50=ema(values,50),r=rsi(values,14);
- let signal='WAIT',reason='Indicators do not agree. Wait for clearer conditions.';
- if(e20>e50 && r>=50 && r<70){signal='BUY';reason='EMA 20 is above EMA 50 and RSI confirms positive momentum.';}
- else if(e20<e50 && r<=50 && r>30){signal='SELL';reason='EMA 20 is below EMA 50 and RSI confirms negative momentum.';}
- $('signal').textContent=signal;$('signal').className='signalword '+signal.toLowerCase();
- $('reason').textContent=reason;$('rsi').textContent=r.toFixed(2);
- $('ema20').textContent=e20.toFixed(5);$('ema50').textContent=e50.toFixed(5);
- $('ema20Card').textContent=e20.toFixed(5);$('ema50Card').textContent=e50.toFixed(5);
- $('pairCard').textContent=$('pair').value;$('tfCard').textContent=$('tf').value;
- const row=document.createElement('tr');
- [new Date().toLocaleTimeString(),$('pair').value,$('tf').value,signal].forEach((v,i)=>{
-  const td=document.createElement('td');td.textContent=v;
-  if(i===3)td.style.color=signal==='BUY'?'#22c78a':signal==='SELL'?'#ff647c':'#f3c969';
-  row.appendChild(td);
- });
- const body=$('history');if(body.children.length===1 && body.textContent.includes('No analysis'))body.innerHTML='';
- body.prepend(row);
+function ema(vals,p){let k=2/(p+1),a=vals[0],out=[a];for(let i=1;i<vals.length;i++){a=vals[i]*k+a*(1-k);out.push(a)}return out}
+function rsi(vals,p=14){let out=Array(vals.length).fill(null);if(vals.length<=p)return out;let g=0,l=0;for(let i=1;i<=p;i++){let d=vals[i]-vals[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=p;l/=p;out[p]=l===0?100:100-100/(1+g/l);for(let i=p+1;i<vals.length;i++){let d=vals[i]-vals[i-1];g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p;out[i]=l===0?100:100-100/(1+g/l)}return out}
+function indicators(data){
+ let c=data.map(x=>x.close),e9=ema(c,9),e20=ema(c,20),e50=ema(c,50),e200=ema(c,200),r=rsi(c);
+ let e12=ema(c,12),e26=ema(c,26),m=e12.map((v,i)=>v-e26[i]),sig=ema(m,9),hist=m.map((v,i)=>v-sig[i]);
+ let bbMid=[],bbUp=[],bbLow=[];
+ for(let i=0;i<c.length;i++){let s=c.slice(Math.max(0,i-19),i+1),avg=s.reduce((a,b)=>a+b,0)/s.length,sd=Math.sqrt(s.reduce((a,b)=>a+(b-avg)**2,0)/s.length);bbMid.push(avg);bbUp.push(avg+2*sd);bbLow.push(avg-2*sd)}
+ let tr=data.map((x,i)=>i===0?x.high-x.low:Math.max(x.high-x.low,Math.abs(x.high-data[i-1].close),Math.abs(x.low-data[i-1].close)));
+ let a=ema(tr,14);
+ return {c,e9,e20,e50,e200,r,hist,bbMid,bbUp,bbLow,atr:a};
 }
-$('analyse').addEventListener('click',analyse);
-$('pair').addEventListener('change',()=> $('pairCard').textContent=$('pair').value);
-$('tf').addEventListener('change',()=> $('tfCard').textContent=$('tf').value);
+function decide(ind,i){
+ let votes=0,why=[];const c=ind.c[i],r=ind.r[i],h=ind.hist[i];
+ if(ind.e9[i]>ind.e20[i]){votes++;why.push('EMA 9 above EMA 20')}else{votes--;why.push('EMA 9 below EMA 20')}
+ if(ind.e50[i] && c>ind.e50[i]){votes++;why.push('Price above EMA 50')}else{votes--;why.push('Price below EMA 50')}
+ if(i>=199){if(c>ind.e200[i])votes++;else votes--;}
+ if(r!==null){if(r>=52&&r<=68)votes++;else if(r<=48&&r>=32)votes--;else if(r>72||r<28)why.push('RSI extreme: caution')}
+ if(h>0)votes++;else votes--;
+ if(c>ind.bbMid[i])votes++;else votes--;
+ let signal=votes>=3?'BUY':votes<=-3?'SELL':'WAIT';
+ return {signal,votes,why,r};
+}
+function analyze(){
+ if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
+ const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];
+ $('candleCount').textContent=candles.length;$('lastClose').textContent=fmt(last.close);$('trend').textContent=ind.e9[i]>ind.e20[i]?'Bullish':'Bearish';$('score').textContent=Math.abs(d.votes)+'/'+(i>=199?6:5);
+ $('signal').textContent=d.signal;$('signal').className=d.signal.toLowerCase();$('confidence').textContent=Math.round(Math.abs(d.votes)/(i>=199?6:5)*100)+'%';
+ $('reason').textContent=d.why.join(' · ')+(d.r===null?'':' · RSI '+d.r.toFixed(1))+' · Confluence score is not a probability.';
+ $('ema920').textContent=fmt(ind.e9[i])+' / '+fmt(ind.e20[i]);$('ema50200').textContent=fmt(ind.e50[i])+' / '+(candles.length>=200?fmt(ind.e200[i]):'warming up');
+ $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);
+ $('bb').textContent=last.close>ind.bbUp[i]?'Above upper':last.close<ind.bbLow[i]?'Below lower':last.close>ind.bbMid[i]?'Upper half':'Lower half';$('atr').textContent=fmt(ind.atr[i]);
+ backtest(ind);drawChart();
+ $('feedStatus').textContent='● '+$('market').value.toUpperCase()+' · '+$('source').value.toUpperCase()+' DATA';$('feedStatus').style.color='var(--amber)';
+ $('dataNote').textContent=candles.length+' candles loaded for '+$('pair').value+' / '+$('tf').value+' under '+$('market').value+'. Data is imported or demo—not a live feed.';
+}
+function backtest(ind){
+ let n=0,w=0,skip=0;
+ for(let i=24;i<candles.length-1;i++){let d=decide(ind,i);if(d.signal==='WAIT'){skip++;continue}n++;let next=candles[i+1].close-candles[i].close;if((d.signal==='BUY'&&next>0)||(d.signal==='SELL'&&next<0))w++}
+ $('tested').textContent=n;$('correct').textContent=n?w:'—';$('hitRate').textContent=n?(100*w/n).toFixed(1)+'%':'—';$('skipped').textContent=skip;
+}
+function fmt(n){return Number(n).toLocaleString(undefined,{maximumFractionDigits:6})}
+function drawChart(){
+ const cv=$('chart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+ if(!candles.length)return;
+ let vals=candles.slice(-100).map(x=>x.close),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||1)*.12;
+ min-=pad;max+=pad;ctx.strokeStyle='#20354d';ctx.lineWidth=1;
+ for(let j=0;j<5;j++){let y=20+j*(H-40)/4;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(W-10,y);ctx.stroke()}
+ ctx.fillStyle='#91a4bd';ctx.font='12px Arial';
+ for(let j=0;j<5;j++){let v=max-j*(max-min)/4;ctx.fillText(fmt(v),4,24+j*(H-40)/4)}
+ ctx.strokeStyle='#65aaff';ctx.lineWidth=2;ctx.beginPath();
+ vals.forEach((v,i)=>{let x=45+i*(W-60)/Math.max(1,vals.length-1),y=20+(max-v)*(H-40)/(max-min);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+}
+function loadDemo(){
+ candles=[];let p=$('market').value==='OTC'?1.2345:1.0845;
+ for(let i=0;i<260;i++){let drift=Math.sin(i/16)*.00025+(i>160?.000012:-.000004),o=p,change=drift+(Math.random()-.49)*.00065,cl=o+change,h=Math.max(o,cl)+Math.random()*.0002,l=Math.min(o,cl)-Math.random()*.0002;candles.push({time:'Demo '+(i+1),open:o,high:h,low:l,close:cl,volume:100+Math.random()*900});p=cl}
+ $('feedStatus').textContent='● SYNTHETIC DEMO DATA · NOT MARKET PRICES';$('feedStatus').style.color='var(--amber)';analyze();
+}
+$('source').addEventListener('change',()=>{$('manualArea').classList.toggle('hidden',$('source').value!=='manual')});
+$('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
+$('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
+$('demoBtn').onclick=loadDemo;
+$('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
+$('market').onchange=()=>{$('feedStatus').textContent='● '+$('market').value.toUpperCase()+' SELECTED · LOAD MATCHING DATA';};
+$('pair').onchange=()=>{if($('pair').value==='Custom'){$('pair').insertAdjacentHTML('afterend','<input id="customPair" placeholder="e.g. GBP/JPY" style="margin-top:6px">')}};
 </script>
-</body>
-</html>
+</body></html>
