@@ -214,6 +214,18 @@ function priceAction(data,ind){
  return {structure,support,resistance,pattern,volatility,breakout,ratio};
 }
 function renderPriceAction(data,ind){const p=priceAction(data,ind);$('paStructure').textContent=p.structure;$('paSupport').textContent=p.support===null?'Not found':fmt(p.support);$('paResistance').textContent=p.resistance===null?'Not found':fmt(p.resistance);$('paVolatility').textContent=p.volatility;$('paPattern').textContent=p.pattern;$('paBreakout').textContent=p.breakout;$('paExplanation').textContent='Current ATR / recent median: '+(p.ratio===null?'warming up':p.ratio.toFixed(2)+'×')+'. Levels are from confirmed swing points in the loaded dataset.';}
+function clearAnalysisForSelectionChange(){
+ candles=[];lastAnalysis=null;mtfResults=null;
+ $('candleCount').textContent='0';$('lastClose').textContent='—';$('trend').textContent='—';$('score').textContent='—';
+ $('signal').textContent='WAIT';$('signal').className='wait';$('confidence').textContent='—';
+ $('reason').textContent='Selection changed. Load fresh candles before analysis or paper trading.';
+ for(const id of ['paStructure','paSupport','paResistance','paVolatility','paPattern','paBreakout','btTrades','btWinsLosses','btWinRate','btExpectancy','btProfitFactor','btMaxDD','btSkipped','btWindow'])$(id).textContent='—';
+ for(const k of ['M1','M5','M15']){$('mtf'+k).textContent='—';$('mtf'+k+'Note').textContent='Not scanned';}
+ $('mtfCombined').textContent='—';$('mtfCombinedNote').textContent='No confirmation yet';$('mtfEntry').textContent=$('mtfStop').textContent=$('mtfTarget').textContent='—';
+ $('mtfStatus').textContent='Selection changed. Run a new scan after connecting live data.';
+ $('dataNote').textContent='Selection changed. Load new data for the selected market, pair and timeframe.';
+ $('paperOpen').disabled=true;drawChart();
+}
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
  const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];
@@ -269,6 +281,7 @@ try{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}
 try{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
 try{paperTrade=JSON.parse(localStorage.getItem('abidOpenPaperTradeV3')||'null')}catch{paperTrade=null}
 $('source').addEventListener('change',()=>{
+ clearAnalysisForSelectionChange();
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
 });
@@ -350,7 +363,7 @@ function openPaper(){
  const riskPct=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1)),riskDist=lastAnalysis.ind.atr[lastAnalysis.index]*1.5;
  if(!Number.isFinite(riskDist)||riskDist<=0){alert('ATR is not ready; load more candles.');return;}
  const entry=lastAnalysis.last.close,side=lastAnalysis.decision.signal,sign=side==='BUY'?1:-1;
- paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,lastMark:entry,openedAt:new Date().toLocaleString()};
+ paperTrade={symbol:$('pair').value,market:$('market').value,source:$('source').value,timeframe:$('tf').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,lastMark:entry,openedAt:new Date().toLocaleString()};
  try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
 }
@@ -365,6 +378,7 @@ function closePaper(exitOverride=null,reason='Manually closed'){
 }
 function updatePaperMark(){
  if(!paperTrade||!lastAnalysis)return;
+ if(paperTrade.symbol!==$('pair').value||(paperTrade.market&&paperTrade.market!==$('market').value)||(paperTrade.source&&paperTrade.source!==$('source').value))return;
  const sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;paperTrade.lastMark=lastAnalysis.last.close;try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
@@ -383,8 +397,10 @@ $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)r
 $('loadPaste').onclick=()=>{try{$('source').value='manual';$('liveBtn').style.display='none';candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
-$('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
+$('market').onchange=()=>{clearAnalysisForSelectionChange();if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
 
+$('pair').onchange=()=>clearAnalysisForSelectionChange();
+$('tf').onchange=()=>clearAnalysisForSelectionChange();
 renderPaper();renderSignalHistory();
 </script>
 </body></html>
