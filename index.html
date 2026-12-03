@@ -172,7 +172,8 @@ function decide(ind,i){
 }
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
- const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];\n lastAnalysis={ind,index:i,decision:d,last};
+ const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];
+ lastAnalysis={ind,index:i,decision:d,last};
  signalHistory.push({time:new Date().toLocaleString(),pair:$('pair').value,tf:$('tf').value,signal:d.signal,score:Math.abs(d.votes)+'/6',close:last.close});
  signalHistory=signalHistory.slice(-30);
  try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}
@@ -215,7 +216,8 @@ let paperTrade=null;
 let paperHistory=[];
 let paperBalance=10000;
 let mtfResults=null;
-let signalHistory=[];\ntry{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}
+let signalHistory=[];
+try{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}
 try{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
 $('source').addEventListener('change',()=>{
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
