@@ -74,7 +74,10 @@ test("dashboard JavaScript parses and core safety labels remain present", async 
   const end = html.indexOf("</script>", start);
   assert.ok(start >= "<script>".length && end > start, "inline dashboard script exists");
   assert.doesNotThrow(() => new Function(html.slice(start, end)));
-  assert.match(html, /ABID AI TRADER V4\.0/);\n  assert.match(html, /function priceAction\\(/);\n  assert.match(html, /paStructure/);\n  assert.match(html, /paBreakout/);
+  assert.match(html, /ABID AI TRADER V4\.0/);
+  assert.match(html, /function priceAction\(/);
+  assert.match(html, /paStructure/);
+  assert.match(html, /paBreakout/);
   assert.match(html, /Twelve Data/);
   assert.match(html, /not OTC/i);
   assert.match(html, /Enable browser alerts/);
