@@ -67,6 +67,12 @@ test('paper trade marks cannot be updated from a different selected pair or feed
   assert.ok(script.includes('paperTrade.lastMark??paperTrade.entry'));
 });
 
+
+test('legacy paper positions with unknown feed metadata are isolated safely', () => {
+  assert.ok(script.includes("if(paperTrade&&(!paperTrade.market||!paperTrade.source))"));
+  assert.ok(script.includes("paperTrade.market='unknown';paperTrade.source='unknown'"));
+});
+
 test('dashboard has no duplicate HTML ids', () => {
   const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
   const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
