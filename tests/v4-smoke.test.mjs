@@ -46,9 +46,18 @@ test('browser-stored history strings are escaped before HTML rendering', () => {
   assert.ok(script.includes('escHtml(x.time)'));
   assert.ok(script.includes('escHtml(t.symbol)'));
 });
-test('OTC is clearly marked as unavailable and is not wired to Forex data', () => {
+test('Quotex OTC uses its own independent endpoint, not Twelve Data Forex', () => {
   assert.ok(html.includes('OTC · NOT CONNECTED'));
-  assert.ok(script.includes("if($('market').value!=='Live Forex'||$('source').value!=='live')"));
+  assert.ok(script.includes('/.netlify/functions/otc-market-data?symbol='));
+  assert.ok(script.includes("isOtc?('/.netlify/functions/otc-market-data"));
+  assert.ok(script.includes("OTC candle feed has "));
+  assert.ok(!script.includes("setInterval(()=>refreshOtc"));
+});
+test('PWA install metadata and offline app-shell support are wired', () => {
+  assert.ok(html.includes('rel="manifest" href="/manifest.webmanifest"'));
+  assert.ok(html.includes('apple-mobile-web-app-capable'));
+  assert.ok(html.includes('id="pwaInstall"'));
+  assert.ok(script.includes("navigator.serviceWorker.register('/service-worker.js')"));
 });
 
 
