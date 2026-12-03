@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ABID AI TRADER V3.3</title>
+<title>ABID AI TRADER V4.0</title>
 <style>
 :root{--bg:#08111f;--panel:#101d30;--panel2:#13243a;--line:#233852;--text:#eaf2ff;--muted:#91a4bd;--green:#23d6a0;--red:#ff6b7a;--amber:#f7bd54;--blue:#65aaff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#122b46 0,#08111f 45%);color:var(--text);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
@@ -27,7 +27,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.3</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
+ <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V4.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
  <div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div>
 </header>
 
@@ -84,6 +84,22 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   </div>
   <p class="note" id="signalLevelsNote">Generate a signal to calculate indicative levels from ATR. WAIT signals have no entry recommendation.</p>
  </section>
+ <section class="panel full">
+  <h2>V4.0 · Market structure & price action</h2>
+  <div class="metrics">
+   <div class="metric"><div class="k">Market structure</div><div class="v" id="paStructure">—</div></div>
+   <div class="metric"><div class="k">Nearest support</div><div class="v" id="paSupport">—</div></div>
+   <div class="metric"><div class="k">Nearest resistance</div><div class="v" id="paResistance">—</div></div>
+   <div class="metric"><div class="k">Volatility regime</div><div class="v" id="paVolatility">—</div></div>
+  </div>
+  <div class="metrics" style="margin-top:10px">
+   <div class="metric"><div class="k">Latest candle pattern</div><div class="v" id="paPattern">—</div></div>
+   <div class="metric"><div class="k">Breakout check</div><div class="v" id="paBreakout">—</div></div>
+  </div>
+  <p class="note" id="paExplanation">Load candle data and analyze to inspect recent swing levels, candle shape and volatility.</p>
+  <p class="note">Price-action findings are descriptive clues, not standalone trade signals. Swing levels use confirmed candles; the latest two candles are excluded from pivot confirmation. Possible breakout traps are warnings, not proof of manipulation.</p>
+ </section>
+
  <section class="panel full">
   <h2>Historical next-candle test · chronological final 30%</h2>
   <div class="metrics" style="margin:0">
@@ -148,7 +164,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <p class="note">No automatic orders or broker connection. Twelve Data supplies Live Forex market candles only; these must never be presented as Quotex OTC prices. OTC remains unavailable until a genuine authorized OTC feed is configured.</p>
  </section>
 </div>
-<div class="footer">ABID AI TRADER V3.3 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
+<div class="footer">ABID AI TRADER V4.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
 </div>
 <script>
 let candles=[];
@@ -193,6 +209,59 @@ function decide(ind,i){
  let signal=votes>=3?'BUY':votes<=-3?'SELL':'WAIT';
  return {signal,votes,why,r};
 }
+function priceAction(data,ind){
+ const n=data.length,from=Math.max(2,n-60),highs=[],lows=[];
+ for(let i=2;i<n-2;i++){
+  let isHigh=true,isLow=true;
+  for(let j=i-2;j<=i+2;j++){if(j===i)continue;if(data[j].high>=data[i].high)isHigh=false;if(data[j].low<=data[i].low)isLow=false;}
+  if(isHigh)highs.push({index:i,price:data[i].high});
+  if(isLow)lows.push({index:i,price:data[i].low});
+ }
+ const recentHighs=highs.filter(x=>x.index>=from).slice(-2),recentLows=lows.filter(x=>x.index>=from).slice(-2);
+ const last=data[n-1],prev=data[n-2],close=last.close;
+ let structure='Mixed / range';
+ if(recentHighs.length===2&&recentLows.length===2){
+  const hh=recentHighs[1].price>recentHighs[0].price,hl=recentLows[1].price>recentLows[0].price;
+  const lh=recentHighs[1].price<recentHighs[0].price,ll=recentLows[1].price<recentLows[0].price;
+  if(hh&&hl)structure='Bullish · HH / HL';
+  else if(lh&&ll)structure='Bearish · LH / LL';
+ }
+ const supports=lows.filter(x=>x.price<=close).sort((a,b)=>b.price-a.price);
+ const resistances=highs.filter(x=>x.price>=close).sort((a,b)=>a.price-b.price);
+ const support=supports[0]?.price??null,resistance=resistances[0]?.price??null;
+ const range=Math.max(last.high-last.low,Number.EPSILON),body=Math.abs(last.close-last.open);
+ const upper=last.high-Math.max(last.open,last.close),lower=Math.min(last.open,last.close)-last.low;
+ let pattern='No clear pattern';
+ const prevBear=prev.close<prev.open,prevBull=prev.close>prev.open;
+ if(body/range<=.1)pattern='Doji';
+ else if(prevBear&&last.close>last.open&&last.open<=prev.close&&last.close>=prev.open)pattern='Bullish engulfing';
+ else if(prevBull&&last.close<last.open&&last.open>=prev.close&&last.close<=prev.open)pattern='Bearish engulfing';
+ else if(lower>=body*2&&upper<=body*1.2)pattern='Hammer / lower rejection';
+ else if(upper>=body*2&&lower<=body*1.2)pattern='Shooting star / upper rejection';
+ const atrNow=ind.atr[n-1],atrWindow=ind.atr.slice(Math.max(0,n-50),n-1).filter(Number.isFinite).sort((a,b)=>a-b);
+ const median=atrWindow.length?atrWindow[Math.floor(atrWindow.length/2)]:null;
+ const ratio=median&&median>0?atrNow/median:null;
+ const volatility=ratio===null?'Warming up':ratio<.75?'Low':ratio>1.5?'High':'Normal';
+ let breakout='No recent range break';
+ if(n>=22){
+  const prior=data.slice(-21,-1),priorHigh=Math.max(...prior.map(x=>x.high)),priorLow=Math.min(...prior.map(x=>x.low));
+  if(last.high>priorHigh&&last.close<=priorHigh)breakout='Possible bull-trap rejection';
+  else if(last.low<priorLow&&last.close>=priorLow)breakout='Possible bear-trap rejection';
+  else if(last.close>priorHigh)breakout='Close above 20-candle range';
+  else if(last.close<priorLow)breakout='Close below 20-candle range';
+ }
+ return {structure,support,resistance,pattern,volatility,breakout,ratio};
+}
+function renderPriceAction(data,ind){
+ const p=priceAction(data,ind);
+ $('paStructure').textContent=p.structure;
+ $('paSupport').textContent=p.support===null?'Not found':fmt(p.support);
+ $('paResistance').textContent=p.resistance===null?'Not found':fmt(p.resistance);
+ $('paVolatility').textContent=p.volatility;
+ $('paPattern').textContent=p.pattern;
+ $('paBreakout').textContent=p.breakout;
+ $('paExplanation').textContent='ATR / recent median: '+(p.ratio===null?'warming up':p.ratio.toFixed(2)+'×')+' · Levels are nearest confirmed swing points in the loaded dataset. Structure and pattern checks use candle history only.';
+}
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
  const previousSignal=lastAnalysis?.decision?.signal||null;
@@ -207,7 +276,7 @@ function analyze(){
  $('signal').textContent=d.signal;$('signal').className=d.signal.toLowerCase();$('confidence').textContent=Math.round(Math.abs(d.votes)/(i>=199?6:5)*100)+'%';
  $('reason').textContent=d.why.join(' · ')+(d.r===null?'':' · RSI '+d.r.toFixed(1))+' · Confluence score is not a probability.';
  $('ema920').textContent=fmt(ind.e9[i])+' / '+fmt(ind.e20[i]);$('ema50200').textContent=fmt(ind.e50[i])+' / '+(candles.length>=200?fmt(ind.e200[i]):'warming up');
- $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);
+ $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);renderPriceAction(candles,ind);
  $('bb').textContent=last.close>ind.bbUp[i]?'Above upper':last.close<ind.bbLow[i]?'Below lower':last.close>ind.bbMid[i]?'Upper half':'Lower half';$('atr').textContent=fmt(ind.atr[i]);
  backtest(ind);drawChart();renderPaper();updatePaperMark();
  $('feedStatus').textContent='● '+$('market').value.toUpperCase()+' · '+$('source').value.toUpperCase()+' DATA';$('feedStatus').style.color='var(--amber)';
