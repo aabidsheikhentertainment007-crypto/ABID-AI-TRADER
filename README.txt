@@ -62,3 +62,21 @@ At least 25 candles are needed for analysis; 200 or more rows are recommended to
 - Demo candles are synthetic and are not real market prices.
 - OTC data must come from a separate genuine, authorized source; the Twelve Data Forex endpoint is not a Quotex OTC feed.
 - Check the data provider's current plan, usage limits, symbol availability, and terms.
+
+
+## Quotex OTC data connection (third-party, read-only)
+- Quotex does not publish an official developer API. This project uses the independent OTCharts read-only market-data API; it is not affiliated with or endorsed by Quotex.
+- Create an OTCharts account, verify the email, create an API key, and choose the Quotex book. Official provider documentation: https://otcharts.com/api and https://otcharts.com/quotex-api.
+- Add the key in Netlify Site configuration -> Environment variables as `OTCHARTS_API_KEY`. Never paste the key into GitHub, the browser, or chat. Redeploy after adding the variable.
+- Select OTC in Market Engine, choose one of the available OTC symbols, keep Data Source on the live option, and tap Connect Quotex OTC. The app requests a single candle snapshot; it does not poll OTC automatically.
+- The M1/M5/M15 scan makes three additional candle requests. The free OTCharts trial is limited to one chosen book, five instruments, 200 requests in its first month, and has no live stream. Check your provider usage before repeated scans; paid plans may be needed for ongoing use.
+- Supported starter symbols in this dashboard: EURUSD_otc, GBPUSD_otc, USDJPY_otc, BTCUSD_otc, AUDUSD_otc. The provider's live catalogue and account permissions may differ.
+- Closed symbols or feeds reporting missing candles are blocked from signal generation. A closed OTC instrument may still show quotes; it must not be treated as tradable.
+- OTC prices are broker-specific synthetic quotes and can differ from interbank Forex. They are not interchangeable with Twelve Data Forex candles.
+- This is market data only. No broker login, Quotex session token, order placement, or real-money execution is implemented.
+
+## Android and iPhone installation
+- The site is configured as a Progressive Web App (PWA), with a web manifest, app icon, offline app-shell cache, standalone display mode, and mobile safe-area/touch sizing.
+- Android: open the deployed site in Chrome, tap Install app when shown (or browser menu -> Install app / Add to Home Screen).
+- iPhone/iPad: open the deployed site in Safari, tap Share, then Add to Home Screen. Launch it from the new home-screen icon.
+- Offline mode can reopen the app shell, but live Forex/OTC data requests require an internet connection. Saved demo data and browser-local paper-trade history stay on that device/browser.
