@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABID AI TRADER</title>
+<style>
+:root{--bg:#090e18;--panel:#111a2a;--panel2:#172338;--text:#eef4ff;--muted:#91a2bd;--line:#263650;--green:#22c78a;--red:#ff647c;--blue:#73a7ff;--gold:#f3c969}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#14213a 0,#090e18 42%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:24px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#477fff,#24d6a0);display:grid;place-items:center;color:#07111d;font-weight:900;font-size:19px}
+h1{font-size:22px;margin:0;letter-spacing:.5px}.sub{color:var(--muted);font-size:12px;margin-top:3px;letter-spacing:1.2px}
+.pill{border:1px solid #6e5728;color:var(--gold);background:#33291566;padding:8px 12px;border-radius:30px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.card,.panel{background:linear-gradient(145deg,#152239,#101827);border:1px solid var(--line);border-radius:17px;padding:17px}
+.k{color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}.v{font-size:21px;font-weight:750;margin-top:7px}.small{font-size:12px;color:var(--muted);margin-top:4px}
+.main{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.panel h2{font-size:16px;margin:0 0 14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}input,select,textarea{width:100%;background:#0b1321;border:1px solid #31425e;color:var(--text);border-radius:10px;padding:11px;font:inherit;outline:none}textarea{min-height:100px;resize:vertical;font-size:13px}
+button{border:0;border-radius:11px;background:linear-gradient(90deg,#4b83ff,#24c99b);color:#06111d;font-weight:800;padding:12px 16px;cursor:pointer;width:100%;margin-top:13px}
+.signal{border-radius:15px;padding:18px;background:#0c1523;border:1px solid var(--line);margin-top:12px}.signalword{font-size:28px;font-weight:900;letter-spacing:1px}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--gold)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}.metric{background:#0b1422;padding:11px;border-radius:11px}.metric b{display:block;font-size:17px;margin-top:4px}
+.history{margin-top:14px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}
+.notice{margin-top:16px;padding:13px 15px;border:1px solid #6b5528;background:#30271366;color:#e8d6a8;border-radius:12px;font-size:12px;line-height:1.5}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.wrap{padding:17px 13px 35px}.v{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="logo">A</div><div><h1>ABID AI TRADER</h1><div class="sub">FOREX ANALYSIS TERMINAL · V1.0</div></div></div>
+ <div class="pill">● EDUCATIONAL DEMO · NOT LIVE DATA</div>
+</header>
+<div class="grid">
+ <div class="card"><div class="k">Selected pair</div><div class="v" id="pairCard">EUR/USD</div><div class="small">Manual candle input</div></div>
+ <div class="card"><div class="k">Timeframe</div><div class="v" id="tfCard">M5</div><div class="small">Chosen by you</div></div>
+ <div class="card"><div class="k">EMA 20</div><div class="v" id="ema20Card">—</div><div class="small">Calculated from closes</div></div>
+ <div class="card"><div class="k">EMA 50</div><div class="v" id="ema50Card">—</div><div class="small">Calculated from closes</div></div>
+</div>
+<div class="main">
+ <section class="panel">
+  <h2>Market input</h2>
+  <div class="fields">
+   <div><label for="pair">Forex pair</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>USD/CHF</option><option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option></select></div>
+   <div><label for="tf">Timeframe</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option><option>H1</option></select></div>
+  </div>
+  <div style="margin-top:13px"><label for="closes">Closing prices (oldest to newest, comma-separated)</label><textarea id="closes" placeholder="Paste at least 50 closing prices, e.g. 1.08210, 1.08230, 1.08220 ..."></textarea></div>
+  <div class="small">Use historical candle close prices from a data source you are authorised to access. At least 50 values are needed for EMA 50.</div>
+  <button id="analyse">Analyse candles</button>
+  <div class="notice">This prototype does not connect to Quotex, place trades, or fetch live prices. It calculates indicators from prices you provide. A signal is not a prediction or a guarantee.</div>
+ </section>
+ <section class="panel">
+  <h2>Strategy result</h2>
+  <div class="signal">
+   <div class="k">Current analysis</div>
+   <div class="signalword wait" id="signal">WAIT</div>
+   <div class="small" id="reason">Enter 50 or more closing prices to calculate the strategy.</div>
+   <div class="metrics">
+    <div class="metric"><span class="k">RSI 14</span><b id="rsi">—</b></div>
+    <div class="metric"><span class="k">EMA 20</span><b id="ema20">—</b></div>
+    <div class="metric"><span class="k">EMA 50</span><b id="ema50">—</b></div>
+   </div>
+  </div>
+  <div class="history"><h2 style="margin-top:18px">Analysis history</h2>
+   <table><thead><tr><th>Time</th><th>Pair</th><th>TF</th><th>Result</th></tr></thead><tbody id="history"><tr><td colspan="4" style="color:#91a2bd">No analysis yet</td></tr></tbody></table>
+  </div>
+ </section>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function ema(values, period){
+ const k=2/(period+1); let result=values[0];
+ for(let i=1;i<values.length;i++) result=values[i]*k+result*(1-k);
+ return result;
+}
+function rsi(values, period=14){
+ let gains=0,losses=0;
+ for(let i=values.length-period;i<values.length;i++){
+  const d=values[i]-values[i-1]; if(d>0)gains+=d; else losses-=d;
+ }
+ const avgGain=gains/period, avgLoss=losses/period;
+ if(avgLoss===0)return 100;
+ return 100-(100/(1+avgGain/avgLoss));
+}
+function analyse(){
+ const values=$('closes').value.split(/[,\s]+/).map(Number).filter(Number.isFinite);
+ if(values.length<50 || values.some(v=>v<=0)){
+  alert('Please enter at least 50 valid positive closing prices, oldest to newest.');return;
+ }
+ const e20=ema(values,20),e50=ema(values,50),r=rsi(values,14);
+ let signal='WAIT',reason='Indicators do not agree. Wait for clearer conditions.';
+ if(e20>e50 && r>=50 && r<70){signal='BUY';reason='EMA 20 is above EMA 50 and RSI confirms positive momentum.';}
+ else if(e20<e50 && r<=50 && r>30){signal='SELL';reason='EMA 20 is below EMA 50 and RSI confirms negative momentum.';}
+ $('signal').textContent=signal;$('signal').className='signalword '+signal.toLowerCase();
+ $('reason').textContent=reason;$('rsi').textContent=r.toFixed(2);
+ $('ema20').textContent=e20.toFixed(5);$('ema50').textContent=e50.toFixed(5);
+ $('ema20Card').textContent=e20.toFixed(5);$('ema50Card').textContent=e50.toFixed(5);
+ $('pairCard').textContent=$('pair').value;$('tfCard').textContent=$('tf').value;
+ const row=document.createElement('tr');
+ [new Date().toLocaleTimeString(),$('pair').value,$('tf').value,signal].forEach((v,i)=>{
+  const td=document.createElement('td');td.textContent=v;
+  if(i===3)td.style.color=signal==='BUY'?'#22c78a':signal==='SELL'?'#ff647c':'#f3c969';
+  row.appendChild(td);
+ });
+ const body=$('history');if(body.children.length===1 && body.textContent.includes('No analysis'))body.innerHTML='';
+ body.prepend(row);
+}
+$('analyse').addEventListener('click',analyse);
+$('pair').addEventListener('change',()=> $('pairCard').textContent=$('pair').value);
+$('tf').addEventListener('change',()=> $('tfCard').textContent=$('tf').value);
+</script>
+</body>
+</html>
