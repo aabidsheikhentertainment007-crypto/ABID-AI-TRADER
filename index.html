@@ -259,7 +259,8 @@ async function refreshLive(showErrors=true){
   $('liveBtn').disabled=$('market').value!=='Live Forex';
  }
 }
-$('liveBtn').onclick=()=>refreshLive(true);\n
+$('liveBtn').onclick=()=>refreshLive(true);
+
 async function runMtfScan(){
  const pair=$('pair').value;
  if($('market').value!=='Live Forex'||$('source').value!=='live'){alert('MTF scan needs the Live Forex / Twelve Data source.');return;}
