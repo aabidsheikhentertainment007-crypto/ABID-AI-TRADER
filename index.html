@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ABID AI TRADER V3.0</title>
+<title>ABID AI TRADER V3.1</title>
 <style>
 :root{--bg:#08111f;--panel:#101d30;--panel2:#13243a;--line:#233852;--text:#eaf2ff;--muted:#91a4bd;--green:#23d6a0;--red:#ff6b7a;--amber:#f7bd54;--blue:#65aaff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#122b46 0,#08111f 45%);color:var(--text);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
@@ -27,7 +27,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
+ <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.1</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
  <div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div>
 </header>
 
@@ -112,9 +112,18 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   </div>
   <div class="actions"><button id="paperOpen">Open demo trade from current analysis</button><button id="paperClose" class="secondary" disabled>Close demo trade</button><span class="note" id="paperStatus">No real funds, broker, or orders are used.</span></div>
   <div class="note" id="paperLevels" style="margin-top:10px">Stop-loss and take-profit levels will be calculated from ATR after a demo position is opened.</div>
+  <div class="note" id="paperUpdated" style="margin-top:6px">P/L updates after each successful Analyze / data refresh.</div>
  </section>
  <section class="panel full">
-  <h2>Demo trade history</h2>
+  <h2>Demo trade statistics</h2>
+  <div class="metrics">
+   <div class="metric"><div class="k">Closed trades</div><div class="v" id="paperTotal">0</div></div>
+   <div class="metric"><div class="k">Wins</div><div class="v" id="paperWins">0</div></div>
+   <div class="metric"><div class="k">Losses</div><div class="v" id="paperLosses">0</div></div>
+   <div class="metric"><div class="k">Win rate</div><div class="v" id="paperWinRate">0%</div></div>
+  </div>
+  <div class="note" id="paperNet">Net virtual P/L: 0.00000 points</div>
+  <h2 style="margin-top:18px">Demo trade history</h2>
   <div id="paperHistory" class="note">No demo trades recorded yet.</div>
   <p class="note">Simulator uses simplified quote-price units, not broker lot sizes, contract specifications, leverage, spreads, commissions, swaps, or currency conversion. Results are for practice only.</p>
  </section>
@@ -125,7 +134,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <p class="note">No automatic orders or broker connection. Twelve Data supplies Live Forex market candles only; these must never be presented as Quotex OTC prices. OTC remains unavailable until a genuine authorized OTC feed is configured.</p>
  </section>
 </div>
-<div class="footer">ABID AI TRADER V3.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
+<div class="footer">ABID AI TRADER V3.1 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
 </div>
 <script>
 let candles=[];
@@ -215,10 +224,12 @@ let lastAnalysis=null;
 let paperTrade=null;
 let paperHistory=[];
 let paperBalance=10000;
+try{paperBalance=Math.max(100,Number(localStorage.getItem('abidPaperBalanceV3'))||10000)}catch{}
 let mtfResults=null;
 let signalHistory=[];
 try{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}
 try{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
+try{paperTrade=JSON.parse(localStorage.getItem('abidOpenPaperTradeV3')||'null')}catch{paperTrade=null}
 $('source').addEventListener('change',()=>{
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
@@ -291,7 +302,13 @@ function renderSignalHistory(){
 function renderPaper(){
  $('paperBalance').value=paperBalance.toFixed(2);
  $('paperPosition').value=paperTrade?(paperTrade.side+' '+paperTrade.symbol):'No open demo trade';
- $('paperPnl').value=paperTrade?Number(paperTrade.unrealized||0).toFixed(5):'0';
+ const currentPnl=paperTrade?Number(paperTrade.unrealized||0):0;
+ $('paperPnl').value=(currentPnl>0?'+':'')+currentPnl.toFixed(5);
+ const wins=paperHistory.filter(t=>Number(t.pnl)>0).length,losses=paperHistory.filter(t=>Number(t.pnl)<0).length;
+ const net=paperHistory.reduce((sum,t)=>sum+(Number(t.pnl)||0),0),total=paperHistory.length;
+ $('paperTotal').textContent=total;$('paperWins').textContent=wins;$('paperLosses').textContent=losses;
+ $('paperWinRate').textContent=(total?(wins/total*100):0).toFixed(1)+'%';
+ $('paperNet').textContent='Net virtual P/L: '+(net>0?'+':'')+net.toFixed(5)+' points · Virtual balance: '+paperBalance.toFixed(2);
  $('paperOpen').disabled=!!paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT';
  $('paperClose').disabled=!paperTrade;
  $('paperLevels').textContent=paperTrade?('Entry '+paperTrade.entry+' · Stop '+paperTrade.stop+' · Target '+paperTrade.target+' · Risk '+paperTrade.riskPct+'%'): 'Stop-loss = 1.5 × ATR; take-profit = 2R. Open only from a non-WAIT analysis.';
@@ -303,6 +320,7 @@ function openPaper(){
  if(!Number.isFinite(riskDist)||riskDist<=0){alert('ATR is not ready; load more candles.');return;}
  const entry=lastAnalysis.last.close,side=lastAnalysis.decision.signal,sign=side==='BUY'?1:-1;
  paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString()};
+ try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
 }
 function closePaper(exitOverride=null,reason='Manually closed'){
@@ -312,13 +330,14 @@ function closePaper(exitOverride=null,reason='Manually closed'){
  const pnl=(exit-paperTrade.entry)*sign*units;
  paperHistory.push({...paperTrade,exit,pnl,reason,closedAt:new Date().toLocaleString()});
  paperHistory=paperHistory.slice(-50);try{localStorage.setItem('abidPaperHistoryV3',JSON.stringify(paperHistory))}catch{}
- paperBalance+=pnl;paperTrade=null;renderPaper();$('paperStatus').textContent=reason+'. Virtual P/L: '+pnl.toFixed(5)+' points.';
+ paperBalance+=pnl;try{localStorage.setItem('abidPaperBalanceV3',String(paperBalance));localStorage.removeItem('abidOpenPaperTradeV3')}catch{}paperTrade=null;renderPaper();$('paperStatus').textContent=reason+'. Virtual P/L: '+pnl.toFixed(5)+' points.';
 }
 function updatePaperMark(){
  if(!paperTrade||!lastAnalysis)return;
  const sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;
+ $('paperUpdated').textContent='Last P/L refresh: '+new Date().toLocaleString()+' · latest analyzed candle close '+lastAnalysis.last.close;
  if((paperTrade.side==='BUY'&&lastAnalysis.last.close<=paperTrade.stop)||(paperTrade.side==='SELL'&&lastAnalysis.last.close>=paperTrade.stop)){closePaper(paperTrade.stop,'Demo stop-loss reached');return;}
  if((paperTrade.side==='BUY'&&lastAnalysis.last.close>=paperTrade.target)||(paperTrade.side==='SELL'&&lastAnalysis.last.close<=paperTrade.target)){closePaper(paperTrade.target,'Demo take-profit reached');return;}
  renderPaper();
@@ -326,7 +345,7 @@ function updatePaperMark(){
 $('mtfBtn').onclick=runMtfScan;
 $('paperOpen').onclick=openPaper;
 $('paperClose').onclick=closePaper;
-$('paperBalance').addEventListener('change',()=>{if(!paperTrade)paperBalance=Math.max(100,Number($('paperBalance').value)||10000);renderPaper();});
+$('paperBalance').addEventListener('change',()=>{if(!paperTrade){paperBalance=Math.max(100,Number($('paperBalance').value)||10000);try{localStorage.setItem('abidPaperBalanceV3',String(paperBalance))}catch{}}renderPaper();});
 $('paperRisk').addEventListener('change',()=>{let v=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1));$('paperRisk').value=v;});
 
 $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
