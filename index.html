@@ -112,11 +112,14 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
  </section>
  <section class="panel full">
   <h2>Multi-timeframe confirmation · M1 / M5 / M15</h2>
-  <div class="actions"><button id="mtfBtn" class="secondary">Run MTF scan</button><span class="note" id="mtfStatus">Run a scan to compare the three live Forex timeframes.</span></div>
+  <div class="actions"><button id="mtfBtn" class="secondary">Generate M1/M5/M15 signal</button><span class="note" id="mtfStatus">Run a scan to compare the three live Forex timeframes.</span></div>
   <div class="metrics" style="margin-bottom:0">
    <div class="metric"><div class="k">M1</div><div class="v" id="mtfM1">—</div><div class="note" id="mtfM1Note">Not scanned</div></div><div class="metric"><div class="k">M5</div><div class="v" id="mtfM5">—</div><div class="note" id="mtfM5Note">Not scanned</div></div>
    <div class="metric"><div class="k">M15</div><div class="v" id="mtfM15">—</div><div class="note" id="mtfM15Note">Not scanned</div></div>
    <div class="metric"><div class="k">Combined result</div><div class="v" id="mtfCombined">—</div><div class="note" id="mtfCombinedNote">No confirmation yet</div></div>
+   <div class="metric"><div class="k">Suggested entry (M5)</div><div class="v" id="mtfEntry">—</div></div>
+   <div class="metric"><div class="k">Stop loss</div><div class="v" id="mtfStop">—</div></div>
+   <div class="metric"><div class="k">Take profit (2R)</div><div class="v" id="mtfTarget">—</div></div>
   </div>
   <p class="note">The scan requests three separate Twelve Data snapshots (M1, M5, M15). BUY or SELL requires all three timeframes to agree; otherwise WAIT. Provider limits apply.</p>
  </section>
@@ -152,7 +155,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <p class="note">No automatic orders or broker connection. Twelve Data supplies Live Forex market candles only; these must never be presented as Quotex OTC prices. OTC remains unavailable until a genuine authorized OTC feed is configured.</p>
  </section>
 </div>
-<div class="footer">ABID AI TRADER V3.1 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
+<div class="footer">ABID AI TRADER V4.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
 </div>
 <script>
 let candles=[];
@@ -316,7 +319,10 @@ async function runMtfScan(){
   for(const [label,interval] of frames){const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');const ind=indicators(data),i=data.length-1,dec=decide(ind,i);out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close,atr:ind.atr[i]};$('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;}
   const buy=frames.filter(([k])=>out[k].signal==='BUY').length,sell=frames.filter(([k])=>out[k].signal==='SELL').length,combined=buy===3?'BUY':sell===3?'SELL':'WAIT';
   $('mtfCombined').textContent=combined;$('mtfCombinedNote').textContent=combined==='WAIT'?'No full agreement':'All 3 timeframes agree';
-  $('mtfStatus').textContent=pair+' · M1/M5/M15 scan completed · '+new Date().toLocaleString();mtfResults=out;
+  const entry=out.M5.close,atr=out.M5.atr,sign=combined==='BUY'?1:combined==='SELL'?-1:0;
+  $('mtfEntry').textContent=sign?fmt(entry):'—';$('mtfStop').textContent=sign?fmt(entry-sign*atr*1.5):'—';$('mtfTarget').textContent=sign?fmt(entry+sign*atr*3):'—';
+  signalHistory.push({time:new Date().toLocaleString(),pair,tf:'M1/M5/M15',signal:combined,score:(out.M1.signal===combined&&combined!=='WAIT'?'3/3 confirmed':'multi-timeframe'),close:entry});signalHistory=signalHistory.slice(-30);try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}renderSignalHistory();
+  $('mtfStatus').textContent=pair+' · M1/M5/M15 signal generated · '+new Date().toLocaleString();mtfResults=out;
  }catch(e){$('mtfStatus').textContent='Scan incomplete: '+e.message;alert(e.message);}finally{$('mtfBtn').disabled=false;}
 }
 function renderSignalHistory(){
