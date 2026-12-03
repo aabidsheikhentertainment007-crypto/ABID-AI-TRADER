@@ -281,6 +281,7 @@ let signalHistory=[];
 try{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}
 try{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
 try{paperTrade=JSON.parse(localStorage.getItem('abidOpenPaperTradeV3')||'null')}catch{paperTrade=null}
+if(paperTrade&&(!paperTrade.market||!paperTrade.source)){paperTrade.market='unknown';paperTrade.source='unknown';}
 $('source').addEventListener('change',()=>{
  clearAnalysisForSelectionChange();
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
