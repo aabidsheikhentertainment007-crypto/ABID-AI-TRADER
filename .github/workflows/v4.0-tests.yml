@@ -14,4 +14,4 @@ jobs:
           node-version: 20
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/v4-smoke.test.mjs tests/v4-browser.test.mjs
+      - run: node --test tests/v4-smoke.test.mjs tests/v4-browser.test.mjs tests/market-data.test.mjs
