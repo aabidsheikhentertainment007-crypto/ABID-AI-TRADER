@@ -93,4 +93,8 @@ test('PWA includes a dedicated 180px PNG iOS home-screen icon', () => {
   assert.ok(html.includes("'/apple-touch-icon.png'"));
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   assert.ok(manifest.icons.some(icon => icon.src === '/apple-touch-icon.png' && icon.sizes === '180x180'));
+  const png = readFileSync(new URL('../apple-touch-icon.png', import.meta.url));
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(png.readUInt32BE(16), 180);
+  assert.equal(png.readUInt32BE(20), 180);
 });
