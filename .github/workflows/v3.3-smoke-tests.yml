@@ -18,5 +18,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run smoke tests
-        run: node --test
+      - name: Run API and static smoke tests
+        run: node --test tests/smoke.test.mjs
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser tests
+        run: node --test tests/browser-smoke.mjs
