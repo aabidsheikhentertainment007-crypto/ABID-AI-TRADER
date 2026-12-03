@@ -62,6 +62,8 @@ test('paper trade marks cannot be updated from a different selected pair or feed
   assert.ok(script.includes("paperTrade.symbol!==$('pair').value"));
   assert.ok(script.includes("paperTrade.market&&paperTrade.market!==$('market').value"));
   assert.ok(script.includes("paperTrade.source&&paperTrade.source!==$('source').value"));
+  assert.ok(script.includes('const sameFeed=paperTrade.symbol===$('+'pair').value'));
+  assert.ok(script.includes('paperTrade.lastMark??paperTrade.entry'));
 });
 
 test('dashboard has no duplicate HTML ids', () => {
