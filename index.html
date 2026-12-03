@@ -34,7 +34,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 <div class="panel">
  <h2>Market & data controls</h2>
  <div class="controls">
-  <div class="field"><label>MARKET ENGINE</label><select id="market"><option>Live Forex</option><option value="OTC">OTC · NOT CONNECTED</option></select></div>
+  <div class="field"><label>MARKET ENGINE</label><select id="market"><option>Live Forex</option><option value="OTC">Quotex OTC</option></select></div>
   <div class="field"><label>TRADING PAIR</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>NZD/USD</option><option>XAU/USD</option></select></div>
   <div class="field"><label>TIMEFRAME</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option></select></div>
   <div class="field"><label>DATA SOURCE</label><select id="source"><option value="live">Twelve Data · Live Forex</option><option value="csv">CSV / Imported candles</option><option value="manual">Paste OHLC</option><option value="demo">Demo sample data</option></select></div>
@@ -436,11 +436,11 @@ $('market').onchange=()=>{
  setPairOptionsForMarket();
  if($('market').value==='OTC'){
   if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
-  $('liveBtn').textContent='Connect Quotex OTC';
+  $('source').options[0].textContent='OTCharts · Quotex OTC';\n  $('liveBtn').textContent='Connect Quotex OTC';
   $('feedStatus').textContent='● QUOTEX OTC SELECTED · ADD OTCHARTS API KEY';
   $('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;
  }else{
-  $('liveBtn').textContent='Connect Live Forex';
+  $('source').options[0].textContent='Twelve Data · Live Forex';\n  $('liveBtn').textContent='Connect Live Forex';
   $('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';
   $('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;
  }
