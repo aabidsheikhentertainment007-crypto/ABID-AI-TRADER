@@ -22,7 +22,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 .full{grid-column:1/-1}.hidden{display:none}.footer{margin:18px 2px;color:var(--muted);font-size:11px}.pill{display:inline-block;padding:3px 7px;border-radius:99px;background:#19324c;color:#9bc7ff;font-size:10px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:440px){.wrap{padding:12px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}.controls{grid-template-columns:1fr 1fr}.indicators{grid-template-columns:repeat(2,1fr)}h1{font-size:19px}.panel{padding:12px;border-radius:13px}.top{gap:10px}.status{font-size:10px;max-width:100%;white-space:normal}button,.filebtn{min-height:44px;padding:11px 12px;font-size:13px}.actions>*{max-width:100%}.field select,.field input,.field textarea{font-size:16px}canvas{height:220px}.metrics{gap:7px}.metric{padding:9px}.metric .v{font-size:17px}}
-@supports(padding:max(0px)){.wrap{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
+@supports(padding:max(0px)){.wrap{padding-top:max(12px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(18px,env(safe-area-inset-bottom))}}
 button,.filebtn,select,input{touch-action:manipulation}body{overscroll-behavior-y:contain}canvas{max-width:100%}
 </style>
 </head>
@@ -456,15 +456,26 @@ renderPaper();renderSignalHistory();
 
 let deferredInstallPrompt=null;
 const pwaInstallButton=$('pwaInstall');
-const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)||(
+ navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+);
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(isStandalone){
+ pwaInstallButton.hidden=true;
+ document.documentElement.classList.add('pwa-standalone');
+}
 window.addEventListener('beforeinstallprompt',event=>{
- event.preventDefault();deferredInstallPrompt=event;pwaInstallButton.hidden=false;
+ event.preventDefault();deferredInstallPrompt=event;
+ if(!isStandalone)pwaInstallButton.hidden=false;
 });
 window.addEventListener('appinstalled',()=>{
  deferredInstallPrompt=null;pwaInstallButton.hidden=true;
  $('feedStatus').textContent='● ABID AI TRADER INSTALLED';
 });
-if(isAppleMobile&&!navigator.standalone){pwaInstallButton.hidden=false;pwaInstallButton.textContent='Add to Home Screen';}
+if(isAppleMobile&&!isStandalone){
+ pwaInstallButton.hidden=false;
+ pwaInstallButton.textContent='Add to Home Screen';
+}
 pwaInstallButton.addEventListener('click',async()=>{
  if(deferredInstallPrompt){
   deferredInstallPrompt.prompt();
