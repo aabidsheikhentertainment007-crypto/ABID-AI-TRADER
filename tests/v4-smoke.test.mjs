@@ -87,3 +87,10 @@ test('dashboard has no duplicate HTML ids', () => {
   const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
   assert.deepEqual([...new Set(duplicates)], []);
 });
+
+test('PWA includes a dedicated 180px PNG iOS home-screen icon', () => {
+  assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"'));
+  assert.ok(html.includes("'/apple-touch-icon.png'"));
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.ok(manifest.icons.some(icon => icon.src === '/apple-touch-icon.png' && icon.sizes === '180x180'));
+});
