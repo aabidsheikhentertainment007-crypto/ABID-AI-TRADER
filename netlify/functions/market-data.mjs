@@ -1,18 +1,18 @@
 const ALLOWED_SYMBOLS = new Set(["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","NZD/USD","XAU/USD"]);
 const INTERVALS = new Set(["1min","5min","15min","30min","1h","4h"]);
 
-export default async (request) => {
-  const key = Netlify.env.get("TWELVE_DATA_API_KEY");
+export const handler = async (event) => {
+  const key = process.env.TWELVE_DATA_API_KEY;
   if (!key) {
-    return Response.json({ error: "Server API key is not configured. Add TWELVE_DATA_API_KEY in Netlify environment variables and redeploy." }, { status: 503 });
+    return { statusCode: 503, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Server API key is not configured. Add TWELVE_DATA_API_KEY in Netlify environment variables and redeploy." }) };
   }
 
-  const url = new URL(request.url);
-  const symbol = (url.searchParams.get("symbol") || "EUR/USD").toUpperCase();
-  const interval = (url.searchParams.get("interval") || "5min").toLowerCase();
+  const params = event.queryStringParameters || {};
+  const symbol = (params.symbol || "EUR/USD").toUpperCase();
+  const interval = (params.interval || "5min").toLowerCase();
 
   if (!ALLOWED_SYMBOLS.has(symbol) || !INTERVALS.has(interval)) {
-    return Response.json({ error: "Unsupported symbol or timeframe." }, { status: 400 });
+    return { statusCode: 400, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Unsupported symbol or timeframe." }) };
   }
 
   const endpoint = new URL("https://api.twelvedata.com/time_series");
@@ -27,7 +27,7 @@ export default async (request) => {
 
     if (!upstream.ok || payload.status === "error" || !Array.isArray(payload.values)) {
       const message = payload.message || payload.code || "The data provider did not return candle data.";
-      return Response.json({ error: String(message) }, { status: upstream.status >= 400 ? upstream.status : 502 });
+      return { statusCode: upstream.status >= 400 ? upstream.status : 502, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: String(message) }) };
     }
 
     const candles = payload.values.slice().reverse().map((v) => ({
@@ -39,19 +39,12 @@ export default async (request) => {
       volume: Number(v.volume || 0)
     })).filter((c) => [c.open,c.high,c.low,c.close].every(Number.isFinite));
 
-    return Response.json({
-      source: "Twelve Data",
-      symbol,
-      interval,
-      timezone: payload.meta?.timezone || null,
-      candles
-    }, {
-      headers: {
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff"
-      }
-    });
-  } catch (error) {
-    return Response.json({ error: "Unable to reach the market data provider. Please retry." }, { status: 502 });
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+      body: JSON.stringify({ source: "Twelve Data", symbol, interval, timezone: payload.meta?.timezone || null, candles })
+    };
+  } catch {
+    return { statusCode: 502, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Unable to reach the market data provider. Please retry." }) };
   }
 };
