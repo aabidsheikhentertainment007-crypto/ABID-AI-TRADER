@@ -42,7 +42,7 @@ test('V4.0 dashboard works with demo candles on desktop and mobile', async () =>
     assert.equal(await page.locator('#mtfCombined').textContent(),'BUY');
     assert.notEqual(await page.locator('#mtfEntry').textContent(),'—');
     assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'),'/manifest.webmanifest');
-    await page.waitForFunction(()=>navigator.serviceWorker?.controller!==null,{timeout:5000}).catch(()=>{});
+    await page.waitForFunction(()=>navigator.serviceWorker?.controller!==null,null,{timeout:5000}).catch(()=>{});
     await page.locator('#market').selectOption('OTC');
     assert.equal(await page.locator('#pair option').count(),5);
     assert.equal(await page.locator('#pair').inputValue(),'EURUSD_otc');
