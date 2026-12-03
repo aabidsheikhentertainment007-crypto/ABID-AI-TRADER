@@ -349,13 +349,13 @@ function openPaper(){
  const riskPct=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1)),riskDist=lastAnalysis.ind.atr[lastAnalysis.index]*1.5;
  if(!Number.isFinite(riskDist)||riskDist<=0){alert('ATR is not ready; load more candles.');return;}
  const entry=lastAnalysis.last.close,side=lastAnalysis.decision.signal,sign=side==='BUY'?1:-1;
- paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString()};
+ paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,lastMark:entry,openedAt:new Date().toLocaleString()};
  try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
 }
 function closePaper(exitOverride=null,reason='Manually closed'){
- if(!paperTrade||!lastAnalysis)return;
- const exit=Number.isFinite(exitOverride)?exitOverride:lastAnalysis.last.close,sign=paperTrade.side==='BUY'?1:-1;
+ if(!paperTrade)return;
+ const exit=Number.isFinite(exitOverride)?exitOverride:(lastAnalysis?.last?.close??paperTrade.lastMark??paperTrade.entry),sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
  const pnl=(exit-paperTrade.entry)*sign*units;
  paperHistory.push({...paperTrade,exit,pnl,reason,closedAt:new Date().toLocaleString()});
@@ -366,7 +366,7 @@ function updatePaperMark(){
  if(!paperTrade||!lastAnalysis)return;
  const sign=paperTrade.side==='BUY'?1:-1;
  const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
- paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;
+ paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;paperTrade.lastMark=lastAnalysis.last.close;try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  $('paperUpdated').textContent='Last P/L refresh: '+new Date().toLocaleString()+' · latest analyzed candle close '+lastAnalysis.last.close;
  if((paperTrade.side==='BUY'&&lastAnalysis.last.close<=paperTrade.stop)||(paperTrade.side==='SELL'&&lastAnalysis.last.close>=paperTrade.stop)){closePaper(paperTrade.stop,'Demo stop-loss reached');return;}
  if((paperTrade.side==='BUY'&&lastAnalysis.last.close>=paperTrade.target)||(paperTrade.side==='SELL'&&lastAnalysis.last.close<=paperTrade.target)){closePaper(paperTrade.target,'Demo take-profit reached');return;}
@@ -383,7 +383,7 @@ $('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
 $('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
-$('pair').onchange=()=>{if($('pair').value==='Custom'){$('pair').insertAdjacentHTML('afterend','<input id="customPair" placeholder="e.g. GBP/JPY" style="margin-top:6px">')}};
+$('pair').onchange=()=>{let input=$('customPair');if($('pair').value==='Custom'){if(!input){input=document.createElement('input');input.id='customPair';input.placeholder='e.g. GBP/JPY';input.style.marginTop='6px';$('pair').insertAdjacentElement('afterend',input);}}else if(input)input.remove();};
 renderPaper();renderSignalHistory();
 </script>
 </body></html>
