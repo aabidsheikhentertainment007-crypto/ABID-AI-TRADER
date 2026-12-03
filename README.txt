@@ -1,4 +1,4 @@
-# ABID AI TRADER V2.0
+# ABID AI TRADER V3.0
 
 Educational market-analysis dashboard for manually reviewed Forex candle data.
 
@@ -9,6 +9,7 @@ Educational market-analysis dashboard for manually reviewed Forex candle data.
 - After changing environment variables or serverless functions, wait for the Netlify deployment to finish.
 - Select Live Forex, choose a supported symbol and timeframe, choose "Twelve Data · Live Forex", then press "Connect Live Forex".
 - The dashboard fetches up to 250 candles per request. Press Connect again to request a fresh snapshot.
+- The selected timeframe refreshes every 5 minutes while the page is open after a successful connection. This consumes provider API quota.
 - This is not a continuous tick stream, not a broker chart, and may be limited by the Twelve Data plan, quotas, symbol support, and market availability.
 
 ## Supported symbols and timeframes
@@ -19,6 +20,13 @@ Timeframes: M1, M5, M15, M30, H1, H4.
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
 - OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+
+## V3.0 features
+- Manual multi-timeframe scan across M5, M15, and M30. It makes three separate provider requests per scan; use it sparingly to respect API quotas.
+- Combined confirmation returns BUY or SELL only when all three timeframes agree; otherwise it returns WAIT.
+- Browser-local signal history keeps the latest 30 analysis records on that browser.
+- Paper trading simulator uses virtual balance/points only, with ATR-based stop-loss and 2R take-profit. Demo trade history is stored locally in that browser.
+- Paper simulator uses simplified quote-price units and does not model broker lot sizes, spreads, commissions, swaps, leverage, contract specifications, or currency conversion.
 
 ## Indicators and analysis
 - EMA 9/20/50/200, RSI 14, MACD histogram, Bollinger Bands, ATR
@@ -32,7 +40,7 @@ timestamp,open,high,low,close,volume
 At least 25 candles are needed for analysis; 200 or more rows are recommended to warm up EMA 200.
 
 ## Important limitations and risk
-- No broker connection and no automatic order execution.
+- No broker connection and no automatic order execution. Paper trading is a local educational simulator only.
 - A BUY/SELL/WAIT output is an indicator-based educational analysis, not a guaranteed prediction or a recommendation to enter a trade.
 - Confluence score is not a probability, win rate, or accuracy percentage.
 - Historical next-candle check is in-sample and not a validated strategy. It excludes spread, fees, slippage, payout, latency, and execution effects.
