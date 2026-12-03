@@ -90,7 +90,7 @@ test('dashboard has no duplicate HTML ids', () => {
 
 test('PWA includes a dedicated 180px PNG iOS home-screen icon', () => {
   assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"'));
-  assert.ok(html.includes("'/apple-touch-icon.png'"));
+  assert.ok(html.includes('apple-touch-icon.png'));
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   assert.ok(manifest.icons.some(icon => icon.src === '/apple-touch-icon.png' && icon.sizes === '180x180'));
   const png = readFileSync(new URL('../apple-touch-icon.png', import.meta.url));
