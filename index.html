@@ -178,40 +178,47 @@ $('source').addEventListener('change',()=>{
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
 });
 $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
-$('liveBtn').onclick=async()=>{
- if($('market').value!=='Live Forex'){
-  alert('Twelve Data is for Live Forex only. It is not a Quotex OTC feed.');
+let liveRefreshTimer=null;
+let liveRefreshBusy=false;
+async function refreshLive(showErrors=true){
+ if(liveRefreshBusy)return;
+ if($('market').value!=='Live Forex'||$('source').value!=='live'){
+  if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
   return;
  }
  const pair=$('pair').value;
- if(pair==='Custom'){alert('Choose a supported pair first.');return;}
+ if(pair==='Custom'){if(showErrors)alert('Choose a supported pair first.');return;}
+ liveRefreshBusy=true;
  $('liveBtn').disabled=true;
  $('feedStatus').textContent='● CONNECTING TO TWELVE DATA…';
  try{
   const response=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+encodeURIComponent(intervalMap[$('tf').value]||'5min'));
   const result=await response.json();
-  if(!response.ok) throw new Error(result.error||'Market data request failed.');
+  if(!response.ok)throw new Error(result.error||'Market data request failed.');
   candles=result.candles||[];
-  if(candles.length<25) throw new Error('Provider returned fewer than 25 candles. Try another timeframe.');
+  if(candles.length<25)throw new Error('Provider returned fewer than 25 candles. Try another timeframe.');
   $('source').value='live';
-  $('feedStatus').textContent='● LIVE FOREX · TWELVE DATA · '+result.symbol+' · '+result.interval.toUpperCase();
-  $('feedStatus').style.color='var(--green)';
   analyze();
-  $('feedStatus').textContent='● LIVE FOREX · TWELVE DATA · '+result.symbol+' · '+result.interval.toUpperCase();
+  $('feedStatus').textContent='● LIVE FOREX · TWELVE DATA · '+result.symbol+' · '+result.interval.toUpperCase()+' · AUTO REFRESH 5 MIN';
   $('feedStatus').style.color='var(--green)';
-  $('dataNote').textContent='Latest '+candles.length+' real Forex candles fetched from Twelve Data for '+result.symbol+' ('+result.interval+'). This is a snapshot fetched when you press Connect; press again to refresh. It is not a continuous tick stream, broker chart, or Quotex OTC feed.';
-  $('chartNote').textContent='Chart displays the latest Twelve Data Forex candle snapshot fetched on request. Press Connect Live Forex again to refresh; this is not a continuous tick stream or broker chart.';
+  $('dataNote').textContent='Latest '+candles.length+' real Forex candles fetched from Twelve Data for '+result.symbol+' ('+result.interval+'). Automatically refreshes every 5 minutes while this page is open. This is not a continuous tick stream, broker chart, or Quotex OTC feed.';
+  $('chartNote').textContent='Chart displays the latest Twelve Data Forex candle snapshot. It refreshes every 5 minutes while this page is open; this is not a continuous tick stream or broker chart.';
+  if(!liveRefreshTimer)liveRefreshTimer=setInterval(()=>refreshLive(false),300000);
  }catch(error){
-  $('feedStatus').textContent='● LIVE DATA ERROR';
+  $('feedStatus').textContent='● LIVE DATA ERROR · RETRY ON NEXT REFRESH';
   $('feedStatus').style.color='var(--red)';
-  alert(error.message);
- }finally{$('liveBtn').disabled=false;}
-};
+  if(showErrors)alert(error.message);
+ }finally{
+  liveRefreshBusy=false;
+  $('liveBtn').disabled=$('market').value!=='Live Forex';
+ }
+}
+$('liveBtn').onclick=()=>refreshLive(true);
 $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
 $('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
-$('market').onchange=()=>{if($('market').value==='OTC'){$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
+$('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
 $('pair').onchange=()=>{if($('pair').value==='Custom'){$('pair').insertAdjacentHTML('afterend','<input id="customPair" placeholder="e.g. GBP/JPY" style="margin-top:6px">')}};
 </script>
 </body></html>
