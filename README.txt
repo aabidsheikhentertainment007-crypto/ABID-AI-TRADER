@@ -1,4 +1,4 @@
-# ABID AI TRADER V3.0
+# ABID AI TRADER V3.1
 
 Educational market-analysis dashboard for manually reviewed Forex candle data.
 
@@ -20,6 +20,11 @@ Timeframes: M1, M5, M15, M30, H1, H4.
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
 - OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+
+## V3.1 features
+- Paper-trade statistics show closed trade count, wins, losses, win rate, and net virtual P/L; these are descriptive results from the locally stored demo history, not a forecast.
+- Open virtual position and virtual balance are saved in browser local storage; data remains local to that browser/device and can be lost if site data is cleared.
+- P/L refresh timestamp shows when the latest successful analysis updated the virtual mark. It is not a tick-by-tick live P/L feed.
 
 ## V3.0 features
 - Manual multi-timeframe scan across M5, M15, and M30. It makes three separate provider requests per scan; use it sparingly to respect API quotas.
