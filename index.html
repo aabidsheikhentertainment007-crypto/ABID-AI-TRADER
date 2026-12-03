@@ -35,8 +35,8 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
  <h2>Market & data controls</h2>
  <div class="controls">
   <div class="field"><label>MARKET ENGINE</label><select id="market"><option>Live Forex</option><option>OTC</option></select></div>
-  <div class="field"><label>TRADING PAIR</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>NZD/USD</option><option>XAU/USD</option><option>Custom</option></select></div>
-  <div class="field"><label>TIMEFRAME</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option></select></div>
+  <div class="field"><label>TRADING PAIR</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>NZD/USD</option><option>XAU/USD</option></select></div>
+  <div class="field"><label>TIMEFRAME</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option></select></div>
   <div class="field"><label>DATA SOURCE</label><select id="source"><option value="live">Twelve Data · Live Forex</option><option value="csv">CSV / Imported candles</option><option value="manual">Paste OHLC</option><option value="demo">Demo sample data</option></select></div>
  </div>
  <div class="actions">
@@ -59,13 +59,13 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 
 <div class="grid">
  <section class="panel">
-  <h2>Price chart · closing prices</h2>
+  <h2>Price chart · OHLC candlesticks</h2>
   <canvas id="chart" width="1000" height="300"></canvas>
   <div class="note" id="chartNote" style="margin-top:8px">Chart displays the currently loaded candle dataset. It is not a broker chart or a continuous live tick stream.</div>
  </section>
  <section class="panel">
   <h2>AI-assisted signal analysis</h2>
-  <div class="signal"><div><div class="sub">CURRENT ANALYSIS</div><strong id="signal" class="wait">WAIT</strong></div><div style="text-align:right"><div class="sub">CONFLUENCE</div><strong id="confidence">—</strong></div></div>
+  <div class="signal"><div><div class="sub">CURRENT ANALYSIS</div><strong id="signal" class="wait">WAIT</strong></div><div style="text-align:right"><div class="sub">CONFLUENCE SCORE</div><strong id="confidence">—</strong></div></div>
   <p id="reason" class="note" style="line-height:1.7;margin:12px 0">Import candles or load demo data, then analyze.</p>
   <div class="indicators">
    <div class="ind"><span>EMA 9 / 20</span><b id="ema920">—</b></div>
@@ -223,7 +223,7 @@ function analyze(){
  try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}
  renderSignalHistory();
  $('candleCount').textContent=candles.length;$('lastClose').textContent=fmt(last.close);$('trend').textContent=ind.e9[i]>ind.e20[i]?'Bullish':'Bearish';$('score').textContent=Math.abs(d.votes)+'/'+(i>=199?6:5);
- $('signal').textContent=d.signal;$('signal').className=d.signal.toLowerCase();$('confidence').textContent=Math.round(Math.abs(d.votes)/(i>=199?6:5)*100)+'%';
+ $('signal').textContent=d.signal;$('signal').className=d.signal.toLowerCase();$('confidence').textContent=Math.abs(d.votes)+'/'+(i>=199?6:5);
  $('reason').textContent=d.why.join(' · ')+(d.r===null?'':' · RSI '+d.r.toFixed(1))+' · Confluence score is not a probability.';
  $('ema920').textContent=fmt(ind.e9[i])+' / '+fmt(ind.e20[i]);$('ema50200').textContent=fmt(ind.e50[i])+' / '+(candles.length>=200?fmt(ind.e200[i]):'warming up');
  $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);
@@ -244,6 +244,7 @@ function backtest(ind){
  $('btTrades').textContent=trades.length;$('btWinsLosses').textContent=wins+' / '+losses;$('btWinRate').textContent=(wins+losses?(wins/(wins+losses)*100).toFixed(1)+'%':'—');$('btExpectancy').textContent=trades.length?(net/trades.length).toFixed(2)+'R':'—';$('btProfitFactor').textContent=grossLoss? (grossWin/grossLoss).toFixed(2):grossWin?'∞':'—';$('btMaxDD').textContent=maxDD.toFixed(2)+'R';$('btSkipped').textContent=skipped;$('btWindow').textContent=(candles.length-start)+' candles';$('btNote').textContent='Holdout starts at candle '+(start+1)+' of '+candles.length+'. Trades use entry at signal close, 1.5 ATR stop, 2R target, maximum 10-candle hold; same-candle SL/TP collision counts as SL. Net metrics are in R units and exclude spread, fees, slippage and execution delays.';
 }
 function fmt(n){return Number(n).toLocaleString(undefined,{maximumFractionDigits:6})}
+function escHtml(value){return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 function drawChart(){
  const cv=$('chart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);if(!candles.length)return;
  const data=candles.slice(-70),lo=Math.min(...data.map(x=>x.low)),hi=Math.max(...data.map(x=>x.high)),pad=(hi-lo||1)*.08,min=lo-pad,max=hi+pad;
@@ -281,7 +282,7 @@ async function refreshLive(showErrors=true){
   return;
  }
  const pair=$('pair').value;
- if(pair==='Custom'){if(showErrors)alert('Choose a supported pair first.');return;}
+ 
  liveRefreshBusy=true;
  $('liveBtn').disabled=true;
  $('feedStatus').textContent='● CONNECTING TO TWELVE DATA…';
@@ -312,8 +313,8 @@ $('liveBtn').onclick=()=>refreshLive(true);
 async function runMtfScan(){
  const pair=$('pair').value;
  if($('market').value!=='Live Forex'||$('source').value!=='live'){alert('MTF scan needs the Live Forex / Twelve Data source.');return;}
- if(pair==='Custom'){alert('Choose a supported Forex pair first.');return;}
- $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M1, M5 and M15 snapshots…';
+ 
+ $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M1, M5 and M15 snapshots…';for(const k of ['M1','M5','M15']){$('mtf'+k).textContent='…';$('mtf'+k+'Note').textContent='Loading';}$('mtfCombined').textContent='—';$('mtfCombinedNote').textContent='Waiting for all timeframes';$('mtfEntry').textContent=$('mtfStop').textContent=$('mtfTarget').textContent='—';
  try{
   const frames=[['M1','1min'],['M5','5min'],['M15','15min']],out={};
   for(const [label,interval] of frames){const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');const ind=indicators(data),i=data.length-1,dec=decide(ind,i);out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close,atr:ind.atr[i]};$('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;}
@@ -327,7 +328,7 @@ async function runMtfScan(){
 }
 function renderSignalHistory(){
  const el=$('signalHistory');if(!el)return;
- el.innerHTML=signalHistory.length?signalHistory.slice().reverse().map(x=>'<div style="padding:6px 0;border-bottom:1px solid var(--line)">'+x.time+' · '+x.pair+' '+x.tf+' · <b>'+x.signal+'</b> · Score '+x.score+' · Close '+fmt(x.close)+'</div>').join(''):'No analysis history yet.';
+ el.innerHTML=signalHistory.length?signalHistory.slice().reverse().map(x=>'<div style="padding:6px 0;border-bottom:1px solid var(--line)">'+escHtml(x.time)+' · '+escHtml(x.pair)+' '+escHtml(x.tf)+' · <b>'+escHtml(x.signal)+'</b> · Score '+escHtml(x.score)+' · Close '+fmt(x.close)+'</div>').join(''):'No analysis history yet.';
 }
 function renderPaper(){
  $('paperBalance').value=paperBalance.toFixed(2);
@@ -342,7 +343,7 @@ function renderPaper(){
  $('paperOpen').disabled=!!paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT';
  $('paperClose').disabled=!paperTrade;
  $('paperLevels').textContent=paperTrade?('Entry '+paperTrade.entry+' · Stop '+paperTrade.stop+' · Target '+paperTrade.target+' · Risk '+paperTrade.riskPct+'%'): 'Stop-loss = 1.5 × ATR; take-profit = 2R. Open only from a non-WAIT analysis.';
- $('paperHistory').innerHTML=paperHistory.length?paperHistory.slice().reverse().map(t=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+t.symbol+' '+t.side+' · Entry '+t.entry+' · Exit '+t.exit+' · P/L '+Number(t.pnl).toFixed(5)+' · '+t.closedAt+'</div>').join(''):'No demo trades recorded yet.';
+ $('paperHistory').innerHTML=paperHistory.length?paperHistory.slice().reverse().map(t=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+escHtml(t.symbol)+' '+escHtml(t.side)+' · Entry '+fmt(t.entry)+' · Exit '+fmt(t.exit)+' · P/L '+Number(t.pnl).toFixed(5)+' · '+escHtml(t.closedAt)+'</div>').join(''):'No demo trades recorded yet.';
 }
 function openPaper(){
  if(paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT')return;
@@ -383,7 +384,7 @@ $('loadPaste').onclick=()=>{try{$('source').value='manual';$('liveBtn').style.di
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
 $('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
-$('pair').onchange=()=>{let input=$('customPair');if($('pair').value==='Custom'){if(!input){input=document.createElement('input');input.id='customPair';input.placeholder='e.g. GBP/JPY';input.style.marginTop='6px';$('pair').insertAdjacentElement('afterend',input);}}else if(input)input.remove();};
+
 renderPaper();renderSignalHistory();
 </script>
 </body></html>
