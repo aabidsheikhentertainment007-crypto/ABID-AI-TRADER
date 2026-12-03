@@ -41,7 +41,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
  </div>
  <div class="actions">
   <button id="liveBtn">Connect Live Forex</button><label class="filebtn" for="csvFile">Import CSV</label><input class="hidden" id="csvFile" type="file" accept=".csv,text/csv">
-  <button id="demoBtn" class="secondary">Load demo data</button><button id="analyzeBtn">Analyze candles</button>
+  <button id="demoBtn" class="secondary">Load demo data</button><button id="analyzeBtn">Generate BUY / SELL Signal</button>
   <span class="note">CSV columns: timestamp,open,high,low,close,volume (header optional)</span>
  </div>
  <div id="manualArea" class="hidden" style="margin-top:12px">
@@ -76,6 +76,13 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
    <div class="ind"><span>Bollinger position</span><b id="bb">—</b></div>
    <div class="ind"><span>ATR 14</span><b id="atr">—</b></div>
   </div>
+  <div class="metrics" style="margin-top:12px">
+   <div class="metric"><div class="k">Signal entry</div><div class="v" id="signalEntry">—</div></div>
+   <div class="metric"><div class="k">Stop loss</div><div class="v" id="signalStop">—</div></div>
+   <div class="metric"><div class="k">Take profit · 2R</div><div class="v" id="signalTarget">—</div></div>
+   <div class="metric"><div class="k">Selected timeframe</div><div class="v" id="signalTf">—</div></div>
+  </div>
+  <p class="note" id="signalLevelsNote">Generate a signal to calculate indicative levels from ATR. WAIT signals have no entry recommendation.</p>
  </section>
  <section class="panel full">
   <h2>Historical next-candle test · chronological final 30%</h2>
@@ -93,15 +100,15 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <div id="signalHistory" class="note">No analysis history yet.</div>
  </section>
  <section class="panel full">
-  <h2>Multi-timeframe confirmation · M5 / M15 / M30</h2>
-  <div class="actions"><button id="mtfBtn" class="secondary">Run MTF scan</button><span class="note" id="mtfStatus">Run a scan to compare the three live Forex timeframes.</span></div>
+  <h2>Signal confirmation · M1 / M5 / M15</h2>
+  <div class="actions"><button id="mtfBtn" class="secondary">Run MTF scan</button><span class="note" id="mtfStatus">Generate a signal to compare M1, M5 and M15 live Forex data.</span></div>
   <div class="metrics" style="margin-bottom:0">
+   <div class="metric"><div class="k">M1</div><div class="v" id="mtfM1">—</div><div class="note" id="mtfM1Note">Not scanned</div></div>
    <div class="metric"><div class="k">M5</div><div class="v" id="mtfM5">—</div><div class="note" id="mtfM5Note">Not scanned</div></div>
    <div class="metric"><div class="k">M15</div><div class="v" id="mtfM15">—</div><div class="note" id="mtfM15Note">Not scanned</div></div>
-   <div class="metric"><div class="k">M30</div><div class="v" id="mtfM30">—</div><div class="note" id="mtfM30Note">Not scanned</div></div>
    <div class="metric"><div class="k">Combined result</div><div class="v" id="mtfCombined">—</div><div class="note" id="mtfCombinedNote">No confirmation yet</div></div>
   </div>
-  <p class="note">The scan requests three separate Twelve Data snapshots. It is not a prediction. Provider limits apply; run manually when needed, not continuously.</p>
+  <p class="note">Generate Signal requests three separate Twelve Data snapshots (M1, M5, M15). Each request uses provider quota. Signals are rule-based analysis, not predictions or guaranteed outcomes.</p>
  </section>
  <section class="panel full">
   <h2>Paper trading simulator · virtual only</h2>
@@ -317,13 +324,36 @@ async function refreshLive(showErrors=true){
 }
 $('liveBtn').onclick=()=>refreshLive(true);
 
+async function generateSignal(){
+ try{
+  analyze();
+  const decision=lastAnalysis.decision,last=lastAnalysis.last,atr=lastAnalysis.ind.atr[lastAnalysis.index];
+  $('signalTf').textContent=$('tf').value;
+  if(decision.signal==='WAIT'||!Number.isFinite(atr)||atr<=0){
+   $('signalEntry').textContent='—';$('signalStop').textContent='—';$('signalTarget').textContent='—';
+   $('signalLevelsNote').textContent='WAIT: conditions are not aligned enough for a directional signal.';
+  }else{
+   const risk=atr*1.5,entry=last.close;
+   const stop=decision.signal==='BUY'?entry-risk:entry+risk;
+   const target=decision.signal==='BUY'?entry+risk*2:entry-risk*2;
+   $('signalEntry').textContent=fmt(entry);$('signalStop').textContent=fmt(stop);$('signalTarget').textContent=fmt(target);
+   $('signalLevelsNote').textContent='Indicative ATR-based levels only · 1.5× ATR stop · 2R target · not broker execution prices.';
+  }
+  if($('market').value==='Live Forex'&&$('source').value==='live'){
+   await runMtfScan();
+  }else{
+   $('mtfStatus').textContent='Only '+$('tf').value+' dataset analyzed. Connect Live Forex to fetch separate M1 / M5 / M15 confirmation.';
+   $('mtfCombined').textContent='WAIT';$('mtfCombinedNote').textContent='Multi-timeframe data unavailable';
+  }
+ }catch(e){alert(e.message||String(e));}
+}
 async function runMtfScan(){
  const pair=$('pair').value;
- if($('market').value!=='Live Forex'||$('source').value!=='live'){alert('MTF scan needs the Live Forex / Twelve Data source.');return;}
+ if($('market').value!=='Live Forex'||$('source').value!=='live'){$('mtfStatus').textContent='MTF scan needs Live Forex / Twelve Data. Imported or demo candles cannot represent three separate timeframes.';$('mtfCombined').textContent='WAIT';$('mtfCombinedNote').textContent='Live M1/M5/M15 data required';return;}
  if(pair==='Custom'){alert('Choose a supported Forex pair first.');return;}
- $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M5, M15 and M30 snapshots…';
+ $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M1, M5 and M15 snapshots…';
  try{
-  const frames=[['M5','5min'],['M15','15min'],['M30','30min']],out={};
+  const frames=[['M1','1min'],['M5','5min'],['M15','15min']],out={};
   for(const [label,interval] of frames){
    const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);
    const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);
@@ -424,7 +454,7 @@ $('paperRisk').addEventListener('change',()=>{let v=Math.min(1,Math.max(.1,Numbe
 $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
 $('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
-$('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
+$('analyzeBtn').onclick=generateSignal;
 $('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
 $('pair').onchange=()=>{
  const old=$('customPair');if(old)old.remove();
