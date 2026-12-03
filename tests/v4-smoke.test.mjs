@@ -51,6 +51,19 @@ test('OTC is clearly marked as unavailable and is not wired to Forex data', () =
   assert.ok(script.includes("if($('market').value!=='Live Forex'||$('source').value!=='live')"));
 });
 
+
+test('changing market, pair, timeframe or source invalidates stale candle analysis', () => {
+  assert.ok(script.includes('function clearAnalysisForSelectionChange()'));
+  assert.ok(script.includes("$('pair').onchange=()=>clearAnalysisForSelectionChange()"));
+  assert.ok(script.includes("$('tf').onchange=()=>clearAnalysisForSelectionChange()"));
+  assert.ok(script.includes("clearAnalysisForSelectionChange();\\n $('manualArea')"));
+});
+test('paper trade marks cannot be updated from a different selected pair or feed', () => {
+  assert.ok(script.includes("paperTrade.symbol!==$('pair').value"));
+  assert.ok(script.includes("paperTrade.market&&paperTrade.market!==$('market').value"));
+  assert.ok(script.includes("paperTrade.source&&paperTrade.source!==$('source').value"));
+});
+
 test('dashboard has no duplicate HTML ids', () => {
   const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
   const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
