@@ -291,6 +291,7 @@ $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
 let liveRefreshTimer=null;
 let liveRefreshBusy=false;
 async function refreshLive(showErrors=true){
+ if($('market').value==='OTC')return refreshOtc(showErrors);
  if(liveRefreshBusy)return;
  if($('market').value!=='Live Forex'||$('source').value!=='live'){
   if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
@@ -323,22 +324,47 @@ async function refreshLive(showErrors=true){
   $('liveBtn').disabled=$('market').value!=='Live Forex';
  }
 }
+async function refreshOtc(showErrors=true){
+ if(liveRefreshBusy)return;
+ if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
+ const pair=$('pair').value,timeframe=$('tf').value;
+ liveRefreshBusy=true;$('liveBtn').disabled=true;
+ $('feedStatus').textContent='● CONNECTING TO QUOTEX OTC DATA…';$('feedStatus').style.color='var(--amber)';
+ try{
+  const response=await fetch('/.netlify/functions/otc-market-data?symbol='+encodeURIComponent(pair)+'&timeframe='+encodeURIComponent(timeframe));
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Quotex OTC request failed.');
+  if(result.gaps?.missingBars>0)throw new Error('OTC candle feed has '+result.gaps.missingBars+' missing bars. Signal blocked to avoid misleading analysis.');
+  candles=result.candles||[];
+  if(candles.length<200)throw new Error('OTC feed returned fewer than 200 candles; EMA200 confirmation is incomplete.');
+  analyze();
+  $('feedStatus').textContent='● QUOTEX OTC · INDEPENDENT READ-ONLY FEED · '+result.symbol;
+  $('feedStatus').style.color='var(--green)';
+  $('dataNote').textContent='Received '+candles.length+' Quotex OTC candles from OTCharts for '+result.symbol+' ('+timeframe+'). This is an independent third-party read-only feed, not an official Quotex API. No automatic polling is enabled.';
+  $('chartNote').textContent='Quotex OTC candle snapshot from an independent provider. OTC prices are broker-specific synthetic quotes, not interbank Forex prices.';
+ }catch(error){
+  $('feedStatus').textContent='● OTC DATA ERROR · NO SIGNAL';$('feedStatus').style.color='var(--red)';
+  if(showErrors)alert(error.message);
+ }finally{
+  liveRefreshBusy=false;$('liveBtn').disabled=false;
+ }
+}
 $('liveBtn').onclick=()=>refreshLive(true);
 
 async function runMtfScan(){
- const pair=$('pair').value;
- if($('market').value!=='Live Forex'||$('source').value!=='live'){alert('MTF scan needs the Live Forex / Twelve Data source.');return;}
+ const pair=$('pair').value,isOtc=$('market').value==='OTC';
+ if(($('market').value!=='Live Forex'&&!isOtc)||$('source').value!=='live'){alert('MTF scan needs a live data source.');return;}
  
  $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M1, M5 and M15 snapshots…';for(const k of ['M1','M5','M15']){$('mtf'+k).textContent='…';$('mtf'+k+'Note').textContent='Loading';}$('mtfCombined').textContent='—';$('mtfCombinedNote').textContent='Waiting for all timeframes';$('mtfEntry').textContent=$('mtfStop').textContent=$('mtfTarget').textContent='—';
  try{
   const frames=[['M1','1min'],['M5','5min'],['M15','15min']],out={};
-  for(const [label,interval] of frames){const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');const ind=indicators(data),i=data.length-1,dec=decide(ind,i);out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close,atr:ind.atr[i]};$('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;}
+  for(const [label,interval] of frames){const url=isOtc?('/.netlify/functions/otc-market-data?symbol='+encodeURIComponent(pair)+'&timeframe='+label):('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);const res=await fetch(url);const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);if(isOtc&&payload.gaps?.missingBars>0)throw new Error(label+' OTC data has missing candles; combined signal blocked.');const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');const ind=indicators(data),i=data.length-1,dec=decide(ind,i);out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close,atr:ind.atr[i]};$('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;}
   const buy=frames.filter(([k])=>out[k].signal==='BUY').length,sell=frames.filter(([k])=>out[k].signal==='SELL').length,combined=buy===3?'BUY':sell===3?'SELL':'WAIT';
   $('mtfCombined').textContent=combined;$('mtfCombinedNote').textContent=combined==='WAIT'?'No full agreement':'All 3 timeframes agree';
   const entry=out.M5.close,atr=out.M5.atr,sign=combined==='BUY'?1:combined==='SELL'?-1:0;
   $('mtfEntry').textContent=sign?fmt(entry):'—';$('mtfStop').textContent=sign?fmt(entry-sign*atr*1.5):'—';$('mtfTarget').textContent=sign?fmt(entry+sign*atr*3):'—';
   signalHistory.push({time:new Date().toLocaleString(),pair,tf:'M1/M5/M15',signal:combined,score:(out.M1.signal===combined&&combined!=='WAIT'?'3/3 confirmed':'multi-timeframe'),close:entry});signalHistory=signalHistory.slice(-30);try{localStorage.setItem('abidSignalHistoryV3',JSON.stringify(signalHistory))}catch{}renderSignalHistory();
-  $('mtfStatus').textContent=pair+' · M1/M5/M15 signal generated · '+new Date().toLocaleString();mtfResults=out;
+  $('mtfStatus').textContent=pair+' · '+(isOtc?'Quotex OTC':'Live Forex')+' · M1/M5/M15 signal generated · '+new Date().toLocaleString();mtfResults=out;
  }catch(e){$('mtfStatus').textContent='Scan incomplete: '+e.message;alert(e.message);}finally{$('mtfBtn').disabled=false;}
 }
 function renderSignalHistory(){
@@ -399,7 +425,26 @@ $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)r
 $('loadPaste').onclick=()=>{try{$('source').value='manual';$('liveBtn').style.display='none';candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
-$('market').onchange=()=>{clearAnalysisForSelectionChange();if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
+const FOREX_PAIR_OPTIONS=[['EUR/USD','EUR/USD'],['GBP/USD','GBP/USD'],['USD/JPY','USD/JPY'],['AUD/USD','AUD/USD'],['USD/CAD','USD/CAD'],['USD/CHF','USD/CHF'],['NZD/USD','NZD/USD'],['XAU/USD','XAU/USD']];
+const QUOTEX_OTC_PAIR_OPTIONS=[['EURUSD_otc','EUR/USD OTC'],['GBPUSD_otc','GBP/USD OTC'],['USDJPY_otc','USD/JPY OTC'],['BTCUSD_otc','BTC/USD OTC'],['AUDUSD_otc','AUD/USD OTC']];
+function setPairOptionsForMarket(){
+ const otc=$('market').value==='OTC',options=otc?QUOTEX_OTC_PAIR_OPTIONS:FOREX_PAIR_OPTIONS;
+ $('pair').innerHTML=options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
+ clearAnalysisForSelectionChange();
+}
+$('market').onchange=()=>{
+ setPairOptionsForMarket();
+ if($('market').value==='OTC'){
+  if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
+  $('liveBtn').textContent='Connect Quotex OTC';
+  $('feedStatus').textContent='● QUOTEX OTC SELECTED · ADD OTCHARTS API KEY';
+  $('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;
+ }else{
+  $('liveBtn').textContent='Connect Live Forex';
+  $('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';
+  $('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;
+ }
+};
 
 $('pair').onchange=()=>clearAnalysisForSelectionChange();
 $('tf').onchange=()=>clearAnalysisForSelectionChange();
