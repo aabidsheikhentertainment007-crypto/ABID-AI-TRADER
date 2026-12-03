@@ -262,7 +262,7 @@ function drawChart(){
  vals.forEach((v,i)=>{let x=45+i*(W-60)/Math.max(1,vals.length-1),y=20+(max-v)*(H-40)/(max-min);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
 }
 function loadDemo(){
- candles=[];let p=$('market').value==='OTC'?1.2345:1.0845;
+ $('source').value='demo';candles=[];let p=$('market').value==='OTC'?1.2345:1.0845;
  for(let i=0;i<260;i++){let drift=Math.sin(i/16)*.00025+(i>160?.000012:-.000004),o=p,change=drift+(Math.random()-.49)*.00065,cl=o+change,h=Math.max(o,cl)+Math.random()*.0002,l=Math.min(o,cl)-Math.random()*.0002;candles.push({time:'Demo '+(i+1),open:o,high:h,low:l,close:cl,volume:100+Math.random()*900});p=cl}
  $('feedStatus').textContent='● SYNTHETIC DEMO DATA · NOT MARKET PRICES';$('feedStatus').style.color='var(--amber)';analyze();
 }
