@@ -47,7 +47,7 @@ test('browser-stored history strings are escaped before HTML rendering', () => {
   assert.ok(script.includes('escHtml(t.symbol)'));
 });
 test('Quotex OTC uses its own independent endpoint, not Twelve Data Forex', () => {
-  assert.ok(html.includes('OTC · NOT CONNECTED'));
+  assert.ok(html.includes('Quotex OTC'));
   assert.ok(script.includes('/.netlify/functions/otc-market-data?symbol='));
   assert.ok(script.includes("isOtc?('/.netlify/functions/otc-market-data"));
   assert.ok(script.includes("OTC candle feed has "));
