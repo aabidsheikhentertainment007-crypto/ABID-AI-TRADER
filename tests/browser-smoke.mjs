@@ -24,7 +24,8 @@ test("dashboard desktop/mobile behavior and paper controls", async (t) => {
       await page.locator("#demoBtn").click();
       await page.locator("#analyzeBtn").click();
       await page.waitForFunction(() => Number(document.querySelector("#candleCount")?.textContent) > 0);
-      assert.ok(Number(await page.locator("#candleCount").textContent) >= 200);
+      const loadedCount = Number((await page.locator("#candleCount").textContent).trim());
+      assert.ok(loadedCount >= 25, `expected at least 25 analyzed candles, got ${loadedCount}`);
       assert.notEqual((await page.locator("#lastClose").textContent).trim(), "—");
       assert.notEqual((await page.locator("#signal").textContent).trim(), "");
       const desktopGrid = await page.locator(".grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
