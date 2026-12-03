@@ -1,4 +1,4 @@
-# ABID AI TRADER V3.1
+# ABID AI TRADER V4.0
 
 Educational market-analysis dashboard for manually reviewed Forex candle data.
 
@@ -20,6 +20,16 @@ Timeframes: M1, M5, M15, M30, H1, H4.
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
 - OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+
+
+## V4.0 upgrades (built from the V3.1 dashboard)
+- Candlestick OHLC chart for the latest 70 loaded candles.
+- Market structure description from confirmed swing highs/lows: bullish HH/HL, bearish LH/LL, or mixed/range.
+- Nearest confirmed swing support and resistance, selected candle pattern descriptions, ATR-based volatility regime, and 20-candle range-break / rejection warnings.
+- Multi-timeframe scan changed to M1, M5, and M15. It requests three separate Twelve Data snapshots and requires all three BUY or all three SELL for a combined direction; otherwise the result is WAIT. At least 200 candles per timeframe are required for EMA200.
+- Chronological holdout backtest uses the final 30% of candles after a 200-candle EMA warm-up. It simulates entry at signal close, 1.5 ATR stop, 2R target, and a maximum 10-candle holding period. If stop and target are both crossed in one candle, stop is counted first.
+- Backtest reports trade count, wins/losses, win rate, expectancy in R, profit factor, maximum drawdown in R, and skipped signals.
+- Backtest is a simplified historical simulation. It excludes spreads, commissions, slippage, latency, broker execution and OTC payout rules. Results are descriptive and do not establish future performance.
 
 ## V3.1 features
 - Paper-trade statistics show closed trade count, wins, losses, win rate, and net virtual P/L; these are descriptive results from the locally stored demo history, not a forecast.
