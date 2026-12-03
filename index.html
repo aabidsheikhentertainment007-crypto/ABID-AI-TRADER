@@ -37,10 +37,10 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <div class="field"><label>MARKET ENGINE</label><select id="market"><option>Live Forex</option><option>OTC</option></select></div>
   <div class="field"><label>TRADING PAIR</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>NZD/USD</option><option>XAU/USD</option><option>Custom</option></select></div>
   <div class="field"><label>TIMEFRAME</label><select id="tf"><option>M1</option><option selected>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option></select></div>
-  <div class="field"><label>DATA SOURCE</label><select id="source"><option value="csv">CSV / Imported candles</option><option value="manual">Paste OHLC</option><option value="demo">Demo sample data</option></select></div>
+  <div class="field"><label>DATA SOURCE</label><select id="source"><option value="live">Twelve Data · Live Forex</option><option value="csv">CSV / Imported candles</option><option value="manual">Paste OHLC</option><option value="demo">Demo sample data</option></select></div>
  </div>
  <div class="actions">
-  <label class="filebtn" for="csvFile">Import CSV</label><input class="hidden" id="csvFile" type="file" accept=".csv,text/csv">
+  <button id="liveBtn">Connect Live Forex</button><label class="filebtn" for="csvFile">Import CSV</label><input class="hidden" id="csvFile" type="file" accept=".csv,text/csv">
   <button id="demoBtn" class="secondary">Load demo data</button><button id="analyzeBtn">Analyze candles</button>
   <span class="note">CSV columns: timestamp,open,high,low,close,volume (header optional)</span>
  </div>
@@ -88,8 +88,8 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
  </section>
  <section class="panel full">
   <h2>System notes & data integrity</h2>
-  <p class="note" id="dataNote">No candle data loaded. OTC and Live Forex are separate labels only; select the correct source for the data you import.</p>
-  <p class="note">No automatic orders. No broker connection. No real-time feed is connected in this version. OTC prices can be proprietary to a platform; Live Forex candles must not be substituted for OTC candles.</p>
+  <p class="note" id="dataNote">No candle data loaded. Live Forex can be fetched from Twelve Data. OTC requires a separate verified OTC feed and is not provided by this Forex API.</p>
+  <p class="note">No automatic orders or broker connection. Twelve Data supplies Live Forex market candles only; these must never be presented as Quotex OTC prices. OTC remains unavailable until a genuine authorized OTC feed is configured.</p>
  </section>
 </div>
 <div class="footer">ABID AI TRADER V2.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
@@ -172,12 +172,45 @@ function loadDemo(){
  for(let i=0;i<260;i++){let drift=Math.sin(i/16)*.00025+(i>160?.000012:-.000004),o=p,change=drift+(Math.random()-.49)*.00065,cl=o+change,h=Math.max(o,cl)+Math.random()*.0002,l=Math.min(o,cl)-Math.random()*.0002;candles.push({time:'Demo '+(i+1),open:o,high:h,low:l,close:cl,volume:100+Math.random()*900});p=cl}
  $('feedStatus').textContent='● SYNTHETIC DEMO DATA · NOT MARKET PRICES';$('feedStatus').style.color='var(--amber)';analyze();
 }
-$('source').addEventListener('change',()=>{$('manualArea').classList.toggle('hidden',$('source').value!=='manual')});
+const intervalMap={M1:'1min',M5:'5min',M15:'15min',M30:'30min',H1:'1h',H4:'4h'};
+$('source').addEventListener('change',()=>{
+ $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
+ $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
+});
+$('liveBtn').style.display='none';
+$('liveBtn').onclick=async()=>{
+ if($('market').value!=='Live Forex'){
+  alert('Twelve Data is for Live Forex only. It is not a Quotex OTC feed.');
+  return;
+ }
+ const pair=$('pair').value;
+ if(pair==='Custom'){alert('Choose a supported pair first.');return;}
+ $('liveBtn').disabled=true;
+ $('feedStatus').textContent='● CONNECTING TO TWELVE DATA…';
+ try{
+  const response=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+encodeURIComponent(intervalMap[$('tf').value]||'5min'));
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error||'Market data request failed.');
+  candles=result.candles||[];
+  if(candles.length<25) throw new Error('Provider returned fewer than 25 candles. Try another timeframe.');
+  $('source').value='live';
+  $('feedStatus').textContent='● LIVE FOREX · TWELVE DATA · '+result.symbol+' · '+result.interval.toUpperCase();
+  $('feedStatus').style.color='var(--green)';
+  analyze();
+  $('feedStatus').textContent='● LIVE FOREX · TWELVE DATA · '+result.symbol+' · '+result.interval.toUpperCase();
+  $('feedStatus').style.color='var(--green)';
+  $('dataNote').textContent='Fetched '+candles.length+' real Forex candles from Twelve Data. Provider updates according to its plan and market availability; this is not Quotex OTC data.';
+ }catch(error){
+  $('feedStatus').textContent='● LIVE DATA ERROR';
+  $('feedStatus').style.color='var(--red)';
+  alert(error.message);
+ }finally{$('liveBtn').disabled=false;}
+};
 $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
 $('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
-$('market').onchange=()=>{$('feedStatus').textContent='● '+$('market').value.toUpperCase()+' SELECTED · LOAD MATCHING DATA';};
+$('market').onchange=()=>{if($('market').value==='OTC'){$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
 $('pair').onchange=()=>{if($('pair').value==='Custom'){$('pair').insertAdjacentHTML('afterend','<input id="customPair" placeholder="e.g. GBP/JPY" style="margin-top:6px">')}};
 </script>
 </body></html>
