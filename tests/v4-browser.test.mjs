@@ -31,7 +31,8 @@ test('V4.0 dashboard works with demo candles on desktop and mobile', async () =>
     await page.route('**/.netlify/functions/market-data*',async route=>{mtfRequests++;const interval=new URL(route.request().url()).searchParams.get('interval');await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({source:'Twelve Data',symbol:'GBP/USD',interval,candles:risingCandles})});});
     await page.locator('#source').selectOption('live');
     await page.locator('#mtfBtn').click();
-    assert.equal(mtfRequests,3);
+    await page.waitForFunction(()=>!document.querySelector('#mtfBtn').disabled);
+    assert.equal(mtfRequests,3,await page.locator('#mtfStatus').textContent());
     assert.equal(await page.locator('#mtfM1').textContent(),'BUY');
     assert.equal(await page.locator('#mtfM5').textContent(),'BUY');
     assert.equal(await page.locator('#mtfM15').textContent(),'BUY');
