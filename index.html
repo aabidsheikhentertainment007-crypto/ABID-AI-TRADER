@@ -61,7 +61,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
  <section class="panel">
   <h2>Price chart · closing prices</h2>
   <canvas id="chart" width="1000" height="300"></canvas>
-  <div class="note" style="margin-top:8px">Chart uses imported/demo candles. It is not a broker chart or a live price stream.</div>
+  <div class="note" id="chartNote" style="margin-top:8px">Chart displays the currently loaded candle dataset. It is not a broker chart or a continuous live tick stream.</div>
  </section>
  <section class="panel">
   <h2>AI-assisted signal analysis</h2>
@@ -199,7 +199,8 @@ $('liveBtn').onclick=async()=>{
   analyze();
   $('feedStatus').textContent='● LIVE FOREX · TWELVE DATA · '+result.symbol+' · '+result.interval.toUpperCase();
   $('feedStatus').style.color='var(--green)';
-  $('dataNote').textContent='Fetched '+candles.length+' real Forex candles from Twelve Data. Provider updates according to its plan and market availability; this is not Quotex OTC data.';
+  $('dataNote').textContent='Latest '+candles.length+' real Forex candles fetched from Twelve Data for '+result.symbol+' ('+result.interval+'). This is a snapshot fetched when you press Connect; press again to refresh. It is not a continuous tick stream, broker chart, or Quotex OTC feed.';
+  $('chartNote').textContent='Chart displays the latest Twelve Data Forex candle snapshot fetched on request. Press Connect Live Forex again to refresh; this is not a continuous tick stream or broker chart.';
  }catch(error){
   $('feedStatus').textContent='● LIVE DATA ERROR';
   $('feedStatus').style.color='var(--red)';
