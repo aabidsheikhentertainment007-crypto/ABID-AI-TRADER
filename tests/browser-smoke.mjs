@@ -32,6 +32,9 @@ test("dashboard desktop/mobile behavior and paper controls", async (t) => {
       assert.equal(await page.locator("#signalEntry").count(), 1);
       assert.equal(await page.locator("#signalStop").count(), 1);
       assert.equal(await page.locator("#signalTarget").count(), 1);
+      for (const id of ["paStructure", "paSupport", "paResistance", "paVolatility", "paPattern", "paBreakout"]) {
+        assert.notEqual((await page.locator("#" + id).textContent()).trim(), "—", id + " should render after analysis");
+      }
       assert.match((await page.locator("#mtfStatus").textContent()).trim(), /Only .* dataset analyzed/);
       assert.equal(await page.locator("#mtfM1").count(), 1);
       assert.equal(await page.locator("#mtfM5").count(), 1);
