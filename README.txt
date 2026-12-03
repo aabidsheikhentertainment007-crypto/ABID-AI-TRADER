@@ -1,4 +1,4 @@
-# ABID AI TRADER V3.2
+# ABID AI TRADER V3.3
 
 Educational market-analysis dashboard for manually reviewed Forex candle data.
 
@@ -20,6 +20,13 @@ Timeframes: M1, M5, M15, M30, H1, H4.
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
 - OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+
+## V3.3 features
+- Optional browser notifications for BUY/SELL signal changes after a previous analysis exists; alerts do not place orders.
+- Historical next-candle check reports a chronological final-30% holdout segment using fixed signal rules. It remains a small descriptive test, not a validated strategy.
+- Open demo position stores its latest marked price so it can still be manually closed after a page reload, even before a fresh analysis.
+- Live Forex analysis notes retain the Twelve Data snapshot label instead of being overwritten with a generic imported-data note.
+- Custom pair field is explicitly a label for CSV/manual datasets; the Twelve Data live endpoint accepts only its listed supported symbols.
 
 ## V3.1 features
 - Paper-trade statistics show closed trade count, wins, losses, win rate, and net virtual P/L; these are descriptive results from the locally stored demo history, not a forecast.
