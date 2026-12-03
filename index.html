@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ABID AI TRADER V2.0</title>
+<title>ABID AI TRADER V3.0</title>
 <style>
 :root{--bg:#08111f;--panel:#101d30;--panel2:#13243a;--line:#233852;--text:#eaf2ff;--muted:#91a4bd;--green:#23d6a0;--red:#ff6b7a;--amber:#f7bd54;--blue:#65aaff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#122b46 0,#08111f 45%);color:var(--text);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
@@ -27,7 +27,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V2.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
+ <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
  <div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div>
 </header>
 
@@ -92,7 +92,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <p class="note">No automatic orders or broker connection. Twelve Data supplies Live Forex market candles only; these must never be presented as Quotex OTC prices. OTC remains unavailable until a genuine authorized OTC feed is configured.</p>
  </section>
 </div>
-<div class="footer">ABID AI TRADER V2.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
+<div class="footer">ABID AI TRADER V3.0 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
 </div>
 <script>
 let candles=[];
@@ -139,14 +139,14 @@ function decide(ind,i){
 }
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
- const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];
+ const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];\n lastAnalysis={ind,index:i,decision:d,last};
  $('candleCount').textContent=candles.length;$('lastClose').textContent=fmt(last.close);$('trend').textContent=ind.e9[i]>ind.e20[i]?'Bullish':'Bearish';$('score').textContent=Math.abs(d.votes)+'/'+(i>=199?6:5);
  $('signal').textContent=d.signal;$('signal').className=d.signal.toLowerCase();$('confidence').textContent=Math.round(Math.abs(d.votes)/(i>=199?6:5)*100)+'%';
  $('reason').textContent=d.why.join(' · ')+(d.r===null?'':' · RSI '+d.r.toFixed(1))+' · Confluence score is not a probability.';
  $('ema920').textContent=fmt(ind.e9[i])+' / '+fmt(ind.e20[i]);$('ema50200').textContent=fmt(ind.e50[i])+' / '+(candles.length>=200?fmt(ind.e200[i]):'warming up');
  $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);
  $('bb').textContent=last.close>ind.bbUp[i]?'Above upper':last.close<ind.bbLow[i]?'Below lower':last.close>ind.bbMid[i]?'Upper half':'Lower half';$('atr').textContent=fmt(ind.atr[i]);
- backtest(ind);drawChart();
+ backtest(ind);drawChart();updatePaperMark();
  $('feedStatus').textContent='● '+$('market').value.toUpperCase()+' · '+$('source').value.toUpperCase()+' DATA';$('feedStatus').style.color='var(--amber)';
  $('dataNote').textContent=candles.length+' candles loaded for '+$('pair').value+' / '+$('tf').value+' under '+$('market').value+'. Data is imported or demo—not a live feed.';
 }
@@ -172,7 +172,7 @@ function loadDemo(){
  for(let i=0;i<260;i++){let drift=Math.sin(i/16)*.00025+(i>160?.000012:-.000004),o=p,change=drift+(Math.random()-.49)*.00065,cl=o+change,h=Math.max(o,cl)+Math.random()*.0002,l=Math.min(o,cl)-Math.random()*.0002;candles.push({time:'Demo '+(i+1),open:o,high:h,low:l,close:cl,volume:100+Math.random()*900});p=cl}
  $('feedStatus').textContent='● SYNTHETIC DEMO DATA · NOT MARKET PRICES';$('feedStatus').style.color='var(--amber)';analyze();
 }
-const intervalMap={M1:'1min',M5:'5min',M15:'15min',M30:'30min',H1:'1h',H4:'4h'};
+const intervalMap={M1:'1min',M5:'5min',M15:'15min',M30:'30min',H1:'1h',H4:'4h'};\nlet lastAnalysis=null;\nlet paperTrade=null;\nlet paperHistory=[];\nlet paperBalance=10000;\nlet mtfResults=null;
 $('source').addEventListener('change',()=>{
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
@@ -213,7 +213,70 @@ async function refreshLive(showErrors=true){
   $('liveBtn').disabled=$('market').value!=='Live Forex';
  }
 }
-$('liveBtn').onclick=()=>refreshLive(true);
+$('liveBtn').onclick=()=>refreshLive(true);\n
+async function runMtfScan(){
+ const pair=$('pair').value;
+ if($('market').value!=='Live Forex'||$('source').value!=='live'){alert('MTF scan needs the Live Forex / Twelve Data source.');return;}
+ if(pair==='Custom'){alert('Choose a supported Forex pair first.');return;}
+ $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M5, M15 and M30 snapshots…';
+ try{
+  const frames=[['M5','5min'],['M15','15min'],['M30','30min']],out={};
+  for(const [label,interval] of frames){
+   const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);
+   const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);
+   const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');
+   const ind=indicators(data),i=data.length-1,dec=decide(ind,i);
+   out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close};
+   $('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;
+  }
+  const buy=frames.filter(([k])=>out[k].signal==='BUY').length,sell=frames.filter(([k])=>out[k].signal==='SELL').length;
+  const combined=buy===3?'BUY':sell===3?'SELL':'WAIT';
+  $('mtfCombined').textContent=combined;$('mtfCombinedNote').textContent=combined==='WAIT'?'No full agreement': '3 of 3 timeframes agree';
+  $('mtfStatus').textContent=pair+' scan completed · '+new Date().toLocaleString();
+  mtfResults=out;
+ }catch(e){$('mtfStatus').textContent='Scan incomplete: '+e.message;alert(e.message);}
+ finally{$('mtfBtn').disabled=false;}
+}
+function renderPaper(){
+ $('paperBalance').value=paperBalance.toFixed(2);
+ $('paperPosition').value=paperTrade?(paperTrade.side+' '+paperTrade.symbol):'No open demo trade';
+ $('paperPnl').value=paperTrade?Number(paperTrade.unrealized||0).toFixed(5):'0';
+ $('paperOpen').disabled=!!paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT';
+ $('paperClose').disabled=!paperTrade;
+ $('paperLevels').textContent=paperTrade?('Entry '+paperTrade.entry+' · Stop '+paperTrade.stop+' · Target '+paperTrade.target+' · Risk '+paperTrade.riskPct+'%'): 'Stop-loss = 1.5 × ATR; take-profit = 2R. Open only from a non-WAIT analysis.';
+ $('paperHistory').innerHTML=paperHistory.length?paperHistory.slice().reverse().map(t=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+t.symbol+' '+t.side+' · Entry '+t.entry+' · Exit '+t.exit+' · P/L '+Number(t.pnl).toFixed(5)+' · '+t.closedAt+'</div>').join(''):'No demo trades recorded yet.';
+}
+function openPaper(){
+ if(paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT')return;
+ const riskPct=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1)),riskDist=lastAnalysis.ind.atr[lastAnalysis.index]*1.5;
+ if(!Number.isFinite(riskDist)||riskDist<=0){alert('ATR is not ready; load more candles.');return;}
+ const entry=lastAnalysis.last.close,side=lastAnalysis.decision.signal,sign=side==='BUY'?1:-1;
+ paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString()};
+ renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
+}
+function closePaper(){
+ if(!paperTrade||!lastAnalysis)return;
+ const exit=lastAnalysis.last.close,sign=paperTrade.side==='BUY'?1:-1;
+ const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
+ const pnl=(exit-paperTrade.entry)*sign*units;
+ paperHistory.push({...paperTrade,exit,pnl,closedAt:new Date().toLocaleString()});
+ paperBalance+=pnl;paperTrade=null;renderPaper();$('paperStatus').textContent='Demo position closed. Virtual P/L: '+pnl.toFixed(5)+' points.';
+}
+function updatePaperMark(){
+ if(!paperTrade||!lastAnalysis)return;
+ const sign=paperTrade.side==='BUY'?1:-1;
+ const units=paperTrade.riskPoints/Math.abs(paperTrade.entry-paperTrade.stop);
+ paperTrade.unrealized=(lastAnalysis.last.close-paperTrade.entry)*sign*units;
+ if((paperTrade.side==='BUY'&&lastAnalysis.last.close<=paperTrade.stop)||(paperTrade.side==='SELL'&&lastAnalysis.last.close>=paperTrade.stop)){paperTrade.unrealized=-paperTrade.riskPoints;paperTrade.stopHit=true;}
+ if((paperTrade.side==='BUY'&&lastAnalysis.last.close>=paperTrade.target)||(paperTrade.side==='SELL'&&lastAnalysis.last.close<=paperTrade.target)){paperTrade.unrealized=paperTrade.riskPoints*2;paperTrade.targetHit=true;}
+ renderPaper();
+}
+$('mtfBtn').onclick=runMtfScan;
+$('paperOpen').onclick=openPaper;
+$('paperClose').onclick=closePaper;
+$('paperBalance').addEventListener('change',()=>{if(!paperTrade)paperBalance=Math.max(100,Number($('paperBalance').value)||10000);renderPaper();});
+$('paperRisk').addEventListener('change',()=>{let v=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1));$('paperRisk').value=v;});
+
 $('csvFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{candles=parseCSV(await f.text());$('source').value='csv';$('feedStatus').textContent='● CSV IMPORTED · NOT LIVE';analyze()}catch(err){alert(err.message)}});
 $('loadPaste').onclick=()=>{try{candles=parseCSV($('ohlcInput').value);analyze()}catch(e){alert(e.message)}};
 $('demoBtn').onclick=loadDemo;
