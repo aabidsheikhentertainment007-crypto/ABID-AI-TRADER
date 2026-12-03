@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ABID AI TRADER V3.1</title>
+<title>ABID AI TRADER V4.0</title>
 <style>
 :root{--bg:#08111f;--panel:#101d30;--panel2:#13243a;--line:#233852;--text:#eaf2ff;--muted:#91a4bd;--green:#23d6a0;--red:#ff6b7a;--amber:#f7bd54;--blue:#65aaff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#122b46 0,#08111f 45%);color:var(--text);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
@@ -27,7 +27,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.1</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
+ <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V4.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
  <div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div>
 </header>
 
@@ -77,30 +77,49 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   </div>
  </section>
  <section class="panel full">
-  <h2>Historical next-candle test</h2>
+  <h2>V4.0 · Walk-forward strategy backtest</h2>
   <div class="metrics" style="margin:0">
-   <div class="metric"><div class="k">Signals tested</div><div class="v" id="tested">—</div></div>
-   <div class="metric"><div class="k">Correct direction</div><div class="v" id="correct">—</div></div>
-   <div class="metric"><div class="k">Observed hit rate</div><div class="v" id="hitRate">—</div></div>
-   <div class="metric"><div class="k">Wait / skipped</div><div class="v" id="skipped">—</div></div>
+   <div class="metric"><div class="k">Closed test trades</div><div class="v" id="btTrades">—</div></div>
+   <div class="metric"><div class="k">Wins / losses</div><div class="v" id="btWinsLosses">—</div></div>
+   <div class="metric"><div class="k">Win rate</div><div class="v" id="btWinRate">—</div></div>
+   <div class="metric"><div class="k">Expectancy (R)</div><div class="v" id="btExpectancy">—</div></div>
+   <div class="metric"><div class="k">Profit factor</div><div class="v" id="btProfitFactor">—</div></div>
+   <div class="metric"><div class="k">Max drawdown (R)</div><div class="v" id="btMaxDD">—</div></div>
+   <div class="metric"><div class="k">Skipped / WAIT</div><div class="v" id="btSkipped">—</div></div>
+   <div class="metric"><div class="k">Test window</div><div class="v" id="btWindow">—</div></div>
   </div>
-  <p class="note">This is a simple in-sample next-candle direction check, not a validated trading strategy. It excludes fees, spread, slippage, OTC payout rules and execution delays. Do not interpret it as a forecast or guaranteed win rate.</p>
+  <p class="note" id="btNote">Requires at least 220 candles. Uses the chronological final 30% as an unseen holdout, ATR 1.5R stop and 2R target, maximum 10-candle hold. If SL and TP both fall inside one candle, the test conservatively counts the stop first.</p>
  </section>
 
+ <section class="panel full">
+  <h2>V4.0 · Market structure & price action</h2>
+  <div class="metrics">
+   <div class="metric"><div class="k">Structure</div><div class="v" id="paStructure">—</div></div>
+   <div class="metric"><div class="k">Nearest support</div><div class="v" id="paSupport">—</div></div>
+   <div class="metric"><div class="k">Nearest resistance</div><div class="v" id="paResistance">—</div></div>
+   <div class="metric"><div class="k">Volatility</div><div class="v" id="paVolatility">—</div></div>
+  </div>
+  <div class="metrics">
+   <div class="metric"><div class="k">Candle pattern</div><div class="v" id="paPattern">—</div></div>
+   <div class="metric"><div class="k">Range breakout</div><div class="v" id="paBreakout">—</div></div>
+  </div>
+  <p class="note" id="paExplanation">Analyze loaded candles to inspect market structure and price action.</p>
+  <p class="note">Swing points are confirmed using candles on both sides. Breakout rejection is only a possible trap warning, not proof of manipulation or a standalone signal.</p>
+ </section>
  <section class="panel full">
   <h2>Signal history · this browser</h2>
   <div id="signalHistory" class="note">No analysis history yet.</div>
  </section>
  <section class="panel full">
-  <h2>Multi-timeframe confirmation · M5 / M15 / M30</h2>
+  <h2>Multi-timeframe confirmation · M1 / M5 / M15</h2>
   <div class="actions"><button id="mtfBtn" class="secondary">Run MTF scan</button><span class="note" id="mtfStatus">Run a scan to compare the three live Forex timeframes.</span></div>
   <div class="metrics" style="margin-bottom:0">
-   <div class="metric"><div class="k">M5</div><div class="v" id="mtfM5">—</div><div class="note" id="mtfM5Note">Not scanned</div></div>
+   <div class="metric"><div class="k">M1</div><div class="v" id="mtfM1">—</div><div class="note" id="mtfM1Note">Not scanned</div></div><div class="metric"><div class="k">M5</div><div class="v" id="mtfM5">—</div><div class="note" id="mtfM5Note">Not scanned</div></div>
    <div class="metric"><div class="k">M15</div><div class="v" id="mtfM15">—</div><div class="note" id="mtfM15Note">Not scanned</div></div>
-   <div class="metric"><div class="k">M30</div><div class="v" id="mtfM30">—</div><div class="note" id="mtfM30Note">Not scanned</div></div>
+   <div class="metric"><div class="k">M15</div><div class="v" id="mtfM15">—</div><div class="note" id="mtfM15Note">Not scanned</div></div>
    <div class="metric"><div class="k">Combined result</div><div class="v" id="mtfCombined">—</div><div class="note" id="mtfCombinedNote">No confirmation yet</div></div>
   </div>
-  <p class="note">The scan requests three separate Twelve Data snapshots. It is not a prediction. Provider limits apply; run manually when needed, not continuously.</p>
+  <p class="note">The scan requests three separate Twelve Data snapshots (M1, M5, M15). BUY or SELL requires all three timeframes to agree; otherwise WAIT. Provider limits apply.</p>
  </section>
  <section class="panel full">
   <h2>Paper trading simulator · virtual only</h2>
@@ -179,6 +198,20 @@ function decide(ind,i){
  let signal=votes>=3?'BUY':votes<=-3?'SELL':'WAIT';
  return {signal,votes,why,r};
 }
+function priceAction(data,ind){
+ const n=data.length,from=Math.max(2,n-60),highs=[],lows=[];
+ for(let i=2;i<n-2;i++){let hi=true,lo=true;for(let j=i-2;j<=i+2;j++){if(j===i)continue;if(data[j].high>=data[i].high)hi=false;if(data[j].low<=data[i].low)lo=false;}if(hi)highs.push({i,p:data[i].high});if(lo)lows.push({i,p:data[i].low});}
+ const rh=highs.filter(x=>x.i>=from).slice(-2),rl=lows.filter(x=>x.i>=from).slice(-2);let structure='Mixed / range';
+ if(rh.length===2&&rl.length===2){if(rh[1].p>rh[0].p&&rl[1].p>rl[0].p)structure='Bullish · HH/HL';else if(rh[1].p<rh[0].p&&rl[1].p<rl[0].p)structure='Bearish · LH/LL';}
+ const last=data[n-1],prev=data[n-2],close=last.close;
+ const support=lows.filter(x=>x.p<=close).sort((a,b)=>b.p-a.p)[0]?.p??null,resistance=highs.filter(x=>x.p>=close).sort((a,b)=>a.p-b.p)[0]?.p??null;
+ const range=Math.max(last.high-last.low,Number.EPSILON),body=Math.abs(last.close-last.open),upper=last.high-Math.max(last.open,last.close),lower=Math.min(last.open,last.close)-last.low;
+ let pattern='No clear pattern';if(body/range<=.1)pattern='Doji';else if(prev.close<prev.open&&last.close>last.open&&last.open<=prev.close&&last.close>=prev.open)pattern='Bullish engulfing';else if(prev.close>prev.open&&last.close<last.open&&last.open>=prev.close&&last.close<=prev.open)pattern='Bearish engulfing';else if(lower>=body*2&&upper<=body*1.2)pattern='Hammer / lower rejection';else if(upper>=body*2&&lower<=body*1.2)pattern='Shooting star / upper rejection';
+ const recent=ind.atr.slice(Math.max(0,n-50),n-1).filter(Number.isFinite).sort((a,b)=>a-b),median=recent.length?recent[Math.floor(recent.length/2)]:null,ratio=median>0?ind.atr[n-1]/median:null,volatility=ratio===null?'Warming up':ratio<.75?'Low':ratio>1.5?'High':'Normal';
+ let breakout='No recent range break';if(n>=22){const prior=data.slice(-21,-1),hi=Math.max(...prior.map(x=>x.high)),lo=Math.min(...prior.map(x=>x.low));if(last.high>hi&&close<=hi)breakout='Possible bull-trap rejection';else if(last.low<lo&&close>=lo)breakout='Possible bear-trap rejection';else if(close>hi)breakout='Close above 20-candle range';else if(close<lo)breakout='Close below 20-candle range';}
+ return {structure,support,resistance,pattern,volatility,breakout,ratio};
+}
+function renderPriceAction(data,ind){const p=priceAction(data,ind);$('paStructure').textContent=p.structure;$('paSupport').textContent=p.support===null?'Not found':fmt(p.support);$('paResistance').textContent=p.resistance===null?'Not found':fmt(p.resistance);$('paVolatility').textContent=p.volatility;$('paPattern').textContent=p.pattern;$('paBreakout').textContent=p.breakout;$('paExplanation').textContent='Current ATR / recent median: '+(p.ratio===null?'warming up':p.ratio.toFixed(2)+'×')+'. Levels are from confirmed swing points in the loaded dataset.';}
 function analyze(){
  if(candles.length<25)throw Error('Please load at least 25 candles for a useful analysis. More candles improve indicator warm-up.');
  const ind=indicators(candles),i=candles.length-1,d=decide(ind,i),last=candles[i];
@@ -193,26 +226,28 @@ function analyze(){
  $('ema920').textContent=fmt(ind.e9[i])+' / '+fmt(ind.e20[i]);$('ema50200').textContent=fmt(ind.e50[i])+' / '+(candles.length>=200?fmt(ind.e200[i]):'warming up');
  $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);
  $('bb').textContent=last.close>ind.bbUp[i]?'Above upper':last.close<ind.bbLow[i]?'Below lower':last.close>ind.bbMid[i]?'Upper half':'Lower half';$('atr').textContent=fmt(ind.atr[i]);
- backtest(ind);drawChart();renderPaper();updatePaperMark();
+ renderPriceAction(candles,ind);backtest(ind);drawChart();renderPaper();updatePaperMark();
  $('feedStatus').textContent='● '+$('market').value.toUpperCase()+' · '+$('source').value.toUpperCase()+' DATA';$('feedStatus').style.color='var(--amber)';
  $('dataNote').textContent=candles.length+' candles loaded for '+$('pair').value+' / '+$('tf').value+' under '+$('market').value+'. Data is imported or demo—not a live feed.';
 }
 function backtest(ind){
- let n=0,w=0,skip=0;
- for(let i=24;i<candles.length-1;i++){let d=decide(ind,i);if(d.signal==='WAIT'){skip++;continue}n++;let next=candles[i+1].close-candles[i].close;if((d.signal==='BUY'&&next>0)||(d.signal==='SELL'&&next<0))w++}
- $('tested').textContent=n;$('correct').textContent=n?w:'—';$('hitRate').textContent=n?(100*w/n).toFixed(1)+'%':'—';$('skipped').textContent=skip;
+ const start=Math.max(200,Math.floor(candles.length*.7)),end=candles.length-1,trades=[];let skipped=0,nextFree=start;
+ if(candles.length<220||start>=end){['btTrades','btWinsLosses','btWinRate','btExpectancy','btProfitFactor','btMaxDD','btSkipped','btWindow'].forEach(id=>$(id).textContent='—');$('btNote').textContent='At least 220 candles are required to warm up EMA200 and leave a chronological holdout window.';return;}
+ for(let i=start;i<end;i++){if(i<nextFree)continue;const d=decide(ind,i);if(d.signal==='WAIT'){skipped++;continue;}const risk=ind.atr[i]*1.5;if(!Number.isFinite(risk)||risk<=0)continue;const entry=candles[i].close,sign=d.signal==='BUY'?1:-1,stop=entry-sign*risk,target=entry+sign*risk*2;let result=null,exitAt=Math.min(end,i+10);
+  for(let j=i+1;j<=exitAt;j++){const bar=candles[j],stopHit=sign===1?bar.low<=stop:bar.high>=stop,targetHit=sign===1?bar.high>=target:bar.low<=target;if(stopHit){result=-1;exitAt=j;break;}if(targetHit){result=2;exitAt=j;break;}}
+  if(result===null){const last=candles[exitAt].close;result=(last-entry)*sign/risk;}
+  trades.push(result);nextFree=exitAt+1;
+ }
+ const wins=trades.filter(x=>x>0).length,losses=trades.filter(x=>x<0).length,net=trades.reduce((a,b)=>a+b,0),grossWin=trades.filter(x=>x>0).reduce((a,b)=>a+b,0),grossLoss=Math.abs(trades.filter(x=>x<0).reduce((a,b)=>a+b,0));let equity=0,peak=0,maxDD=0;for(const x of trades){equity+=x;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak-equity);}
+ $('btTrades').textContent=trades.length;$('btWinsLosses').textContent=wins+' / '+losses;$('btWinRate').textContent=(wins+losses?(wins/(wins+losses)*100).toFixed(1)+'%':'—');$('btExpectancy').textContent=trades.length?(net/trades.length).toFixed(2)+'R':'—';$('btProfitFactor').textContent=grossLoss? (grossWin/grossLoss).toFixed(2):grossWin?'∞':'—';$('btMaxDD').textContent=maxDD.toFixed(2)+'R';$('btSkipped').textContent=skipped;$('btWindow').textContent=(candles.length-start)+' candles';$('btNote').textContent='Holdout starts at candle '+(start+1)+' of '+candles.length+'. Trades use entry at signal close, 1.5 ATR stop, 2R target, maximum 10-candle hold; same-candle SL/TP collision counts as SL. Net metrics are in R units and exclude spread, fees, slippage and execution delays.';
 }
 function fmt(n){return Number(n).toLocaleString(undefined,{maximumFractionDigits:6})}
 function drawChart(){
- const cv=$('chart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
- if(!candles.length)return;
- let vals=candles.slice(-100).map(x=>x.close),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||1)*.12;
- min-=pad;max+=pad;ctx.strokeStyle='#20354d';ctx.lineWidth=1;
- for(let j=0;j<5;j++){let y=20+j*(H-40)/4;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(W-10,y);ctx.stroke()}
- ctx.fillStyle='#91a4bd';ctx.font='12px Arial';
- for(let j=0;j<5;j++){let v=max-j*(max-min)/4;ctx.fillText(fmt(v),4,24+j*(H-40)/4)}
- ctx.strokeStyle='#65aaff';ctx.lineWidth=2;ctx.beginPath();
- vals.forEach((v,i)=>{let x=45+i*(W-60)/Math.max(1,vals.length-1),y=20+(max-v)*(H-40)/(max-min);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ const cv=$('chart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);if(!candles.length)return;
+ const data=candles.slice(-70),lo=Math.min(...data.map(x=>x.low)),hi=Math.max(...data.map(x=>x.high)),pad=(hi-lo||1)*.08,min=lo-pad,max=hi+pad;
+ ctx.strokeStyle='#20354d';ctx.lineWidth=1;for(let j=0;j<5;j++){const y=18+j*(H-36)/4;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(W-8,y);ctx.stroke();ctx.fillStyle='#91a4bd';ctx.font='11px Arial';ctx.fillText(fmt(max-j*(max-min)/4),3,y+4);}
+ const step=(W-60)/data.length,bodyW=Math.max(2,Math.min(9,step*.58));
+ data.forEach((c,i)=>{const x=45+i*step+step/2,y=v=>18+(max-v)*(H-36)/(max-min),up=c.close>=c.open;ctx.strokeStyle=up?'#23d6a0':'#ff6b7a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-bodyW/2,top,bodyW,Math.max(1,bottom-top));});
 }
 function loadDemo(){
  candles=[];let p=$('market').value==='OTC'?1.2345:1.0845;
@@ -276,24 +311,14 @@ async function runMtfScan(){
  const pair=$('pair').value;
  if($('market').value!=='Live Forex'||$('source').value!=='live'){alert('MTF scan needs the Live Forex / Twelve Data source.');return;}
  if(pair==='Custom'){alert('Choose a supported Forex pair first.');return;}
- $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M5, M15 and M30 snapshots…';
+ $('mtfBtn').disabled=true;$('mtfStatus').textContent='Fetching M1, M5 and M15 snapshots…';
  try{
-  const frames=[['M5','5min'],['M15','15min'],['M30','30min']],out={};
-  for(const [label,interval] of frames){
-   const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);
-   const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);
-   const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');
-   const ind=indicators(data),i=data.length-1,dec=decide(ind,i);
-   out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close};
-   $('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;
-  }
-  const buy=frames.filter(([k])=>out[k].signal==='BUY').length,sell=frames.filter(([k])=>out[k].signal==='SELL').length;
-  const combined=buy===3?'BUY':sell===3?'SELL':'WAIT';
-  $('mtfCombined').textContent=combined;$('mtfCombinedNote').textContent=combined==='WAIT'?'No full agreement': '3 of 3 timeframes agree';
-  $('mtfStatus').textContent=pair+' scan completed · '+new Date().toLocaleString();
-  mtfResults=out;
- }catch(e){$('mtfStatus').textContent='Scan incomplete: '+e.message;alert(e.message);}
- finally{$('mtfBtn').disabled=false;}
+  const frames=[['M1','1min'],['M5','5min'],['M15','15min']],out={};
+  for(const [label,interval] of frames){const res=await fetch('/.netlify/functions/market-data?symbol='+encodeURIComponent(pair)+'&interval='+interval);const payload=await res.json();if(!res.ok)throw new Error(payload.error||'Provider request failed for '+label);const data=payload.candles||[];if(data.length<200)throw new Error(label+' returned fewer than 200 candles; EMA200 confirmation is incomplete.');const ind=indicators(data),i=data.length-1,dec=decide(ind,i);out[label]={signal:dec.signal,votes:dec.votes,score:Math.abs(dec.votes)+'/6',rsi:dec.r?.toFixed(1)||'—',close:data[i].close,atr:ind.atr[i]};$('mtf'+label).textContent=dec.signal;$('mtf'+label+'Note').textContent='Score '+out[label].score+' · RSI '+out[label].rsi;}
+  const buy=frames.filter(([k])=>out[k].signal==='BUY').length,sell=frames.filter(([k])=>out[k].signal==='SELL').length,combined=buy===3?'BUY':sell===3?'SELL':'WAIT';
+  $('mtfCombined').textContent=combined;$('mtfCombinedNote').textContent=combined==='WAIT'?'No full agreement':'All 3 timeframes agree';
+  $('mtfStatus').textContent=pair+' · M1/M5/M15 scan completed · '+new Date().toLocaleString();mtfResults=out;
+ }catch(e){$('mtfStatus').textContent='Scan incomplete: '+e.message;alert(e.message);}finally{$('mtfBtn').disabled=false;}
 }
 function renderSignalHistory(){
  const el=$('signalHistory');if(!el)return;
