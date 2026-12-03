@@ -77,3 +77,12 @@ node --test
 ```
 
 The API smoke tests cover missing API-key handling, unsupported symbol/timeframe rejection, candle normalization, API-key privacy in responses, and dashboard script/safety labels. The browser smoke tests use headless Chromium to load demo candles, run analysis, check desktop/mobile layout behavior, and verify key simulator controls. They do not call Twelve Data or spend provider credits. GitHub Actions runs both suites on pushes to the V3.3 completion branch and pull requests targeting main.
+
+V3.3 SIGNAL GENERATOR UPDATE
+- The main Generate BUY / SELL Signal button runs the selected candle analysis and displays BUY, SELL, or WAIT.
+- For Live Forex with Twelve Data selected, Generate Signal also fetches separate M1, M5, and M15 snapshots and shows each timeframe plus a combined result.
+- The combined result is BUY only when all three timeframes say BUY, SELL only when all three say SELL, otherwise WAIT.
+- Imported CSV, pasted OHLC, and synthetic demo data can only produce a signal for the loaded dataset/timeframe; they cannot be treated as three independent timeframe feeds. The dashboard clearly reports that limitation.
+- Indicative entry uses the latest candle close; stop uses 1.5 × ATR and target uses 2R. These are educational reference levels, not executable broker prices or a promise of outcome.
+- Each Generate Signal live MTF scan uses three additional Twelve Data requests. Provider quotas and rate limits apply.
+- Supported signal timeframes are M1, M5, and M15. No automatic broker order execution is included.
