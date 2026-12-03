@@ -67,3 +67,13 @@ V3.2 DEMO RISK GUARD
 - The guard is local-browser practice protection only; it is not a broker risk control and does not guarantee trading safety or performance.
 - Daily guard state and trade history are stored in this browser's localStorage. Clearing browser data resets locally stored history/state.
 - No real-money orders, broker execution, or automatic trading are implemented.
+
+
+## Local smoke tests
+With Node.js 18 or newer, run the built-in test suite from the repository root:
+
+```bash
+node --test
+```
+
+The smoke tests cover missing API-key handling, unsupported symbol/timeframe rejection, candle normalization, API-key privacy in responses, and dashboard script/safety labels. They use a mocked provider response and do not spend Twelve Data credits.
