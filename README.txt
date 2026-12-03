@@ -19,7 +19,7 @@ Dashboard timeframe choices: M1, M5, M15 only. The server endpoint also accepts 
 ## Other data options
 - CSV OHLC import and paste
 - Synthetic demo candles (for interface testing only)
-- OTC selection is explicitly marked NOT CONNECTED. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+- Quotex OTC has a separate independent read-only data adapter. It requires the OTCHARTS_API_KEY environment variable; without it the endpoint returns a clear not-configured error. Never substitute ordinary Forex prices and label them OTC.
 
 
 ## V4.0 upgrades (built from the V3.1 dashboard)
