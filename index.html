@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ABID AI TRADER V3.1</title>
+<title>ABID AI TRADER V3.2</title>
 <style>
 :root{--bg:#08111f;--panel:#101d30;--panel2:#13243a;--line:#233852;--text:#eaf2ff;--muted:#91a4bd;--green:#23d6a0;--red:#ff6b7a;--amber:#f7bd54;--blue:#65aaff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#122b46 0,#08111f 45%);color:var(--text);font:14px/1.45 Inter,system-ui,Arial,sans-serif}
@@ -27,7 +27,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.1</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
+ <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V3.2</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
  <div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div>
 </header>
 
@@ -111,6 +111,12 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
    <div class="field"><label>DEMO P/L (PRICE POINTS)</label><input id="paperPnl" readonly value="0"></div>
   </div>
   <div class="actions"><button id="paperOpen">Open demo trade from current analysis</button><button id="paperClose" class="secondary" disabled>Close demo trade</button><span class="note" id="paperStatus">No real funds, broker, or orders are used.</span></div>
+  <div class="metrics" style="margin-top:12px">
+   <div class="metric"><div class="k">Demo trades today</div><div class="v" id="paperTradesToday">0 / 3</div></div>
+   <div class="metric"><div class="k">Today's virtual P/L</div><div class="v" id="paperDailyPnl">0.00000</div></div>
+   <div class="metric"><div class="k">Daily loss limit</div><div class="v" id="paperDailyLimit">2%</div></div>
+   <div class="metric"><div class="k">Risk guard</div><div class="v" id="paperGuardStatus">READY</div></div>
+  </div>
   <div class="note" id="paperLevels" style="margin-top:10px">Stop-loss and take-profit levels will be calculated from ATR after a demo position is opened.</div>
   <div class="note" id="paperUpdated" style="margin-top:6px">P/L updates after each successful Analyze / data refresh.</div>
  </section>
@@ -134,7 +140,7 @@ textarea{min-height:120px;resize:vertical;font-family:ui-monospace,monospace;fon
   <p class="note">No automatic orders or broker connection. Twelve Data supplies Live Forex market candles only; these must never be presented as Quotex OTC prices. OTC remains unavailable until a genuine authorized OTC feed is configured.</p>
  </section>
 </div>
-<div class="footer">ABID AI TRADER V3.1 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
+<div class="footer">ABID AI TRADER V3.2 · Educational analysis tool · Use demo data for testing · Signals are not financial advice.</div>
 </div>
 <script>
 let candles=[];
@@ -230,6 +236,9 @@ let signalHistory=[];
 try{signalHistory=JSON.parse(localStorage.getItem('abidSignalHistoryV3')||'[]')}catch{signalHistory=[]}
 try{paperHistory=JSON.parse(localStorage.getItem('abidPaperHistoryV3')||'[]')}catch{paperHistory=[]}
 try{paperTrade=JSON.parse(localStorage.getItem('abidOpenPaperTradeV3')||'null')}catch{paperTrade=null}
+function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let dailyGuard={date:localDayKey(),startBalance:paperBalance};
+try{const saved=JSON.parse(localStorage.getItem('abidPaperDailyGuardV32')||'null');if(saved&&saved.date===localDayKey()&&Number.isFinite(Number(saved.startBalance)))dailyGuard=saved;else localStorage.setItem('abidPaperDailyGuardV32',JSON.stringify(dailyGuard))}catch{}
 $('source').addEventListener('change',()=>{
  $('manualArea').classList.toggle('hidden',$('source').value!=='manual');
  $('liveBtn').style.display=$('source').value==='live'?'inline-block':'none';
@@ -313,13 +322,37 @@ function renderPaper(){
  $('paperClose').disabled=!paperTrade;
  $('paperLevels').textContent=paperTrade?('Entry '+paperTrade.entry+' · Stop '+paperTrade.stop+' · Target '+paperTrade.target+' · Risk '+paperTrade.riskPct+'%'): 'Stop-loss = 1.5 × ATR; take-profit = 2R. Open only from a non-WAIT analysis.';
  $('paperHistory').innerHTML=paperHistory.length?paperHistory.slice().reverse().map(t=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)">'+t.symbol+' '+t.side+' · Entry '+t.entry+' · Exit '+t.exit+' · P/L '+Number(t.pnl).toFixed(5)+' · '+t.closedAt+'</div>').join(''):'No demo trades recorded yet.';
+ updatePaperGuard();
+}
+function updatePaperGuard(){
+ const today=localDayKey();
+ if(dailyGuard.date!==today){dailyGuard={date:today,startBalance:paperBalance};try{localStorage.setItem('abidPaperDailyGuardV32',JSON.stringify(dailyGuard))}catch{}}
+ const closedToday=paperHistory.filter(t=>t.openedDate===today);
+ const openToday=paperTrade&&paperTrade.openedDate===today?1:0;
+ const tradesToday=closedToday.length+openToday;
+ const realized=closedToday.reduce((s,t)=>s+(Number(t.pnl)||0),0);
+ const dailyPnl=realized+(paperTrade&&paperTrade.openedDate===today?Number(paperTrade.unrealized||0):0);
+ const limit=Math.max(0,Number(dailyGuard.startBalance)||paperBalance)*0.02;
+ const lossLocked=dailyPnl<=-limit;
+ const tradeLocked=tradesToday>=3;
+ $('paperTradesToday').textContent=tradesToday+' / 3';
+ $('paperDailyPnl').textContent=(dailyPnl>0?'+':'')+dailyPnl.toFixed(5);
+ $('paperDailyLimit').textContent='-'+limit.toFixed(2)+' pts';
+ $('paperGuardStatus').textContent=lossLocked?'LOSS LIMIT':tradeLocked?'3-TRADE LIMIT':'READY';
+ $('paperGuardStatus').style.color=(lossLocked||tradeLocked)?'var(--red)':'var(--green)';
+ $('paperOpen').disabled=!!paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT'||lossLocked||tradeLocked;
 }
 function openPaper(){
  if(paperTrade||!lastAnalysis||lastAnalysis.decision.signal==='WAIT')return;
+ updatePaperGuard();
+ const today=localDayKey(),todayClosed=paperHistory.filter(t=>t.openedDate===today),todayOpen=paperTrade&&paperTrade.openedDate===today?1:0;
+ const todayPnl=todayClosed.reduce((s,t)=>s+(Number(t.pnl)||0),0)+(paperTrade&&paperTrade.openedDate===today?Number(paperTrade.unrealized||0):0);
+ const dailyLimit=Math.max(0,Number(dailyGuard.startBalance)||paperBalance)*0.02;
+ if(todayClosed.length+todayOpen>=3||todayPnl<=-dailyLimit){$('paperStatus').textContent='Risk Guard: daily limit reached. No more demo trades today.';renderPaper();return;}
  const riskPct=Math.min(1,Math.max(.1,Number($('paperRisk').value)||1)),riskDist=lastAnalysis.ind.atr[lastAnalysis.index]*1.5;
  if(!Number.isFinite(riskDist)||riskDist<=0){alert('ATR is not ready; load more candles.');return;}
  const entry=lastAnalysis.last.close,side=lastAnalysis.decision.signal,sign=side==='BUY'?1:-1;
- paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString()};
+ paperTrade={symbol:$('pair').value,side,entry,stop:entry-sign*riskDist,target:entry+sign*riskDist*2,riskPct,riskPoints:paperBalance*riskPct/100,unrealized:0,openedAt:new Date().toLocaleString(),openedDate:localDayKey()};
  try{localStorage.setItem('abidOpenPaperTradeV3',JSON.stringify(paperTrade))}catch{}
  renderPaper();$('paperStatus').textContent='Virtual position opened. No real order was sent.';
 }
