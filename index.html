@@ -184,7 +184,7 @@ function analyze(){
  $('ema920').textContent=fmt(ind.e9[i])+' / '+fmt(ind.e20[i]);$('ema50200').textContent=fmt(ind.e50[i])+' / '+(candles.length>=200?fmt(ind.e200[i]):'warming up');
  $('rsi').textContent=d.r===null?'warming up':d.r.toFixed(1);$('macd').textContent=ind.hist[i].toFixed(6);
  $('bb').textContent=last.close>ind.bbUp[i]?'Above upper':last.close<ind.bbLow[i]?'Below lower':last.close>ind.bbMid[i]?'Upper half':'Lower half';$('atr').textContent=fmt(ind.atr[i]);
- backtest(ind);drawChart();updatePaperMark();
+ backtest(ind);drawChart();renderPaper();updatePaperMark();
  $('feedStatus').textContent='● '+$('market').value.toUpperCase()+' · '+$('source').value.toUpperCase()+' DATA';$('feedStatus').style.color='var(--amber)';
  $('dataNote').textContent=candles.length+' candles loaded for '+$('pair').value+' / '+$('tf').value+' under '+$('market').value+'. Data is imported or demo—not a live feed.';
 }
