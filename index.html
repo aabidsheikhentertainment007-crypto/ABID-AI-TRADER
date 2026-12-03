@@ -321,5 +321,6 @@ $('demoBtn').onclick=loadDemo;
 $('analyzeBtn').onclick=()=>{try{analyze()}catch(e){alert(e.message)}};
 $('market').onchange=()=>{if($('market').value==='OTC'){if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}$('feedStatus').textContent='● OTC FEED NOT CONNECTED · IMPORT VERIFIED OTC DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=true;}else{$('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';$('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;}};
 $('pair').onchange=()=>{if($('pair').value==='Custom'){$('pair').insertAdjacentHTML('afterend','<input id="customPair" placeholder="e.g. GBP/JPY" style="margin-top:6px">')}};
+renderPaper();renderSignalHistory();
 </script>
 </body></html>
