@@ -436,11 +436,13 @@ $('market').onchange=()=>{
  setPairOptionsForMarket();
  if($('market').value==='OTC'){
   if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
-  $('source').options[0].textContent='OTCharts · Quotex OTC';\n  $('liveBtn').textContent='Connect Quotex OTC';
+  $('source').options[0].textContent='OTCharts · Quotex OTC';
+  $('liveBtn').textContent='Connect Quotex OTC';
   $('feedStatus').textContent='● QUOTEX OTC SELECTED · ADD OTCHARTS API KEY';
   $('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;
  }else{
-  $('source').options[0].textContent='Twelve Data · Live Forex';\n  $('liveBtn').textContent='Connect Live Forex';
+  $('source').options[0].textContent='Twelve Data · Live Forex';
+  $('liveBtn').textContent='Connect Live Forex';
   $('feedStatus').textContent='● LIVE FOREX SELECTED · CONNECT TWELVE DATA';
   $('feedStatus').style.color='var(--amber)';$('liveBtn').disabled=false;
  }
