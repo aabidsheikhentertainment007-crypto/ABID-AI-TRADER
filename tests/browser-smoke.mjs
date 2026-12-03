@@ -28,6 +28,14 @@ test("dashboard desktop/mobile behavior and paper controls", async (t) => {
       assert.ok(loadedCount >= 25, `expected at least 25 analyzed candles, got ${loadedCount}`);
       assert.notEqual((await page.locator("#lastClose").textContent()).trim(), "—");
       assert.notEqual((await page.locator("#signal").textContent()).trim(), "");
+      assert.notEqual((await page.locator("#signalTf").textContent()).trim(), "—");
+      assert.equal(await page.locator("#signalEntry").count(), 1);
+      assert.equal(await page.locator("#signalStop").count(), 1);
+      assert.equal(await page.locator("#signalTarget").count(), 1);
+      assert.match((await page.locator("#mtfStatus").textContent()).trim(), /Only .* dataset analyzed/);
+      assert.equal(await page.locator("#mtfM1").count(), 1);
+      assert.equal(await page.locator("#mtfM5").count(), 1);
+      assert.equal(await page.locator("#mtfM15").count(), 1);
       const desktopGrid = await page.locator(".grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
       assert.ok(desktopGrid.split(" ").length >= 2, "desktop dashboard should use multiple columns");
       await page.setViewportSize({ width: 390, height: 844 });
