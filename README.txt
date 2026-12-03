@@ -76,4 +76,4 @@ With Node.js 18 or newer, run the built-in test suite from the repository root:
 node --test
 ```
 
-The smoke tests cover missing API-key handling, unsupported symbol/timeframe rejection, candle normalization, API-key privacy in responses, and dashboard script/safety labels. They use a mocked provider response and do not spend Twelve Data credits.
+The API smoke tests cover missing API-key handling, unsupported symbol/timeframe rejection, candle normalization, API-key privacy in responses, and dashboard script/safety labels. The browser smoke tests use headless Chromium to load demo candles, run analysis, check desktop/mobile layout behavior, and verify key simulator controls. They do not call Twelve Data or spend provider credits. GitHub Actions runs both suites on pushes to the V3.3 completion branch and pull requests targeting main.
