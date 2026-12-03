@@ -26,14 +26,14 @@ Timeframes: M1, M5, M15, M30, H1, H4.
 - Candlestick OHLC chart for the latest 70 loaded candles.
 - Market structure description from confirmed swing highs/lows: bullish HH/HL, bearish LH/LL, or mixed/range.
 - Nearest confirmed swing support and resistance, selected candle pattern descriptions, ATR-based volatility regime, and 20-candle range-break / rejection warnings.
-- Multi-timeframe scan changed to M1, M5, and M15. It requests three separate Twelve Data snapshots and requires all three BUY or all three SELL for a combined direction; otherwise the result is WAIT. At least 200 candles per timeframe are required for EMA200.
+- Generate M1/M5/M15 signal requests three separate Twelve Data snapshots and requires all three BUY or all three SELL for a combined direction; otherwise the result is WAIT. At least 200 candles per timeframe are required for EMA200. On full agreement, it displays an indicative entry from M5 close, a 1.5 ATR stop, a 2R target, and stores the combined result in local signal history.
 - Chronological holdout backtest uses the final 30% of candles after a 200-candle EMA warm-up. It simulates entry at signal close, 1.5 ATR stop, 2R target, and a maximum 10-candle holding period. If stop and target are both crossed in one candle, stop is counted first.
 - Backtest reports trade count, wins/losses, win rate, expectancy in R, profit factor, maximum drawdown in R, and skipped signals.
 - Backtest is a simplified historical simulation. It excludes spreads, commissions, slippage, latency, broker execution and OTC payout rules. Results are descriptive and do not establish future performance.
 
 ## V3.1 features
 - Paper-trade statistics show closed trade count, wins, losses, win rate, and net virtual P/L; these are descriptive results from the locally stored demo history, not a forecast.
-- Open virtual position and virtual balance are saved in browser local storage; data remains local to that browser/device and can be lost if site data is cleared.
+- Open virtual position and virtual balance are saved in browser local storage; an open demo position can be manually closed after a page reload using its last stored mark or entry if no fresh candle has loaded. Data remains local to that browser/device and can be lost if site data is cleared.
 - P/L refresh timestamp shows when the latest successful analysis updated the virtual mark. It is not a tick-by-tick live P/L feed.
 
 ## V3.0 features
