@@ -12,7 +12,7 @@ test('dashboard inline JavaScript parses', () => {
   assert.doesNotThrow(() => new vm.Script(script));
 });
 test('V4.0 price-action and backtest panels exist', () => {
-  for (const id of ['paStructure','paSupport','paResistance','paVolatility','paPattern','paBreakout','btTrades','btWinsLosses','btWinRate','btExpectancy','btProfitFactor','btMaxDD','btSkipped','btWindow']) {
+  for (const id of ['paStructure','paSupport','paResistance','paVolatility','paPattern','paBreakout','btTrades','btWinsLosses','btWinRate','btExpectancy','btProfitFactor','btMaxDD','btSkipped','btWindow','mtfEntry','mtfStop','mtfTarget']) {
     assert.ok(html.includes('id="' + id + '"'), id + ' should exist');
   }
   assert.ok(html.includes('ABID AI TRADER V4.0'));
