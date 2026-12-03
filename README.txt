@@ -1,27 +1,41 @@
 # ABID AI TRADER V2.0
 
-Professional educational market-analysis dashboard.
+Educational market-analysis dashboard for manually reviewed Forex candle data.
 
-## Included
-- Separate Live Forex / OTC market selection labels
+## Live Forex connection
+- Live Forex candle snapshots are fetched on demand from Twelve Data through a Netlify Function.
+- Configure the Netlify environment variable TWELVE_DATA_API_KEY with your Twelve Data API key.
+- Keep the key private. Do not put it in index.html, GitHub, screenshots, or public messages.
+- After changing environment variables or serverless functions, wait for the Netlify deployment to finish.
+- Select Live Forex, choose a supported symbol and timeframe, choose "Twelve Data · Live Forex", then press "Connect Live Forex".
+- The dashboard fetches up to 250 candles per request. Press Connect again to request a fresh snapshot.
+- This is not a continuous tick stream, not a broker chart, and may be limited by the Twelve Data plan, quotas, symbol support, and market availability.
+
+## Supported symbols and timeframes
+Symbols: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF, NZD/USD, XAU/USD.
+Timeframes: M1, M5, M15, M30, H1, H4.
+
+## Other data options
 - CSV OHLC import and paste
-- Demo synthetic candles (clearly labelled)
+- Synthetic demo candles (for interface testing only)
+- OTC selection is a label only. No Quotex OTC feed is connected. Never substitute ordinary Forex prices and label them OTC.
+
+## Indicators and analysis
 - EMA 9/20/50/200, RSI 14, MACD histogram, Bollinger Bands, ATR
 - BUY / SELL / WAIT confluence signal
 - Simple historical next-candle direction check
-- Responsive chart and mobile layout
 
 ## CSV format
 timestamp,open,high,low,close,volume
 2026-01-01 10:00,1.0800,1.0810,1.0790,1.0805,120
 
-At least 25 rows are needed for analysis; 200 or more rows are recommended to warm up EMA 200.
+At least 25 candles are needed for analysis; 200 or more rows are recommended to warm up EMA 200.
 
-## Important limitations
-- No live market feed or broker connection is included.
-- Market selector does not create a data feed. Import verified data that matches the selected market.
-- OTC data must be sourced separately; do not substitute regular Forex prices for OTC.
-- Demo candles are synthetic, randomly generated and are not real market prices.
-- Backtest is a simple in-sample next-candle direction check, not a validated strategy. It excludes spread, fees, slippage, payout and execution effects.
-- Signal score is a confluence score, not a probability or guaranteed accuracy.
-- Analysis only; no order execution.
+## Important limitations and risk
+- No broker connection and no automatic order execution.
+- A BUY/SELL/WAIT output is an indicator-based educational analysis, not a guaranteed prediction or a recommendation to enter a trade.
+- Confluence score is not a probability, win rate, or accuracy percentage.
+- Historical next-candle check is in-sample and not a validated strategy. It excludes spread, fees, slippage, payout, latency, and execution effects.
+- Demo candles are synthetic and are not real market prices.
+- OTC data must come from a separate genuine, authorized source; the Twelve Data Forex endpoint is not a Quotex OTC feed.
+- Check the data provider's current plan, usage limits, symbol availability, and terms.
