@@ -1,4 +1,4 @@
-# ABID AI TRADER V3.1
+# ABID AI TRADER V3.2
 
 Educational market-analysis dashboard for manually reviewed Forex candle data.
 
@@ -52,3 +52,11 @@ At least 25 candles are needed for analysis; 200 or more rows are recommended to
 - Demo candles are synthetic and are not real market prices.
 - OTC data must come from a separate genuine, authorized source; the Twelve Data Forex endpoint is not a Quotex OTC feed.
 - Check the data provider's current plan, usage limits, symbol availability, and terms.
+
+V3.2 DEMO RISK GUARD
+- Demo simulator allows at most 3 new virtual trades per local calendar day.
+- A daily virtual loss lock blocks new demo trades after virtual P/L reaches -2% of the saved start-of-day virtual balance.
+- Today's virtual P/L includes realized closed-trade P/L and the open demo position's current marked P/L.
+- The guard is local-browser practice protection only; it is not a broker risk control and does not guarantee trading safety or performance.
+- Daily guard state and trade history are stored in this browser's localStorage. Clearing browser data resets locally stored history/state.
+- No real-money orders, broker execution, or automatic trading are implemented.
