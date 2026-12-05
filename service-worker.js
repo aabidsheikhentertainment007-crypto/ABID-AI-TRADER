@@ -1,4 +1,4 @@
-const CACHE_NAME='abid-ai-trader-v4-shell-3';
+const CACHE_NAME='abid-ai-trader-v4-shell-4';
 const APP_SHELL=['/','/index.html','/manifest.webmanifest','/icon.svg','/apple-touch-icon.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()));
