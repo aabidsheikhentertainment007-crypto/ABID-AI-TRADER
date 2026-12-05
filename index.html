@@ -37,7 +37,18 @@ button,.filebtn,select,input{touch-action:manipulation}body{overscroll-behavior-
 </style>
 </head>
 <body>
-<div class="wrap">
+<section id="ownerLogin">
+ <form class="loginCard" id="ownerLoginForm">
+  <div class="logo" style="margin-bottom:18px">AT</div>
+  <h1>ABID AI TRADER</h1><div class="sub">SECURE OWNER ACCESS</div>
+  <p>Sign in with your owner credentials to open the trading dashboard.</p>
+  <label for="ownerEmail">OWNER EMAIL</label><input id="ownerEmail" type="email" autocomplete="username" required maxlength="254" placeholder="Owner email">
+  <label for="ownerPassword">PASSWORD</label><input id="ownerPassword" type="password" autocomplete="current-password" required maxlength="256" placeholder="Owner password">
+  <button id="ownerLoginButton" type="submit">Unlock dashboard</button>
+  <div id="ownerError" role="alert" aria-live="polite"></div>
+ </form>
+</section>
+<div class="wrap" id="appShell" hidden>
 <header class="top">
  <div class="brand"><div class="logo">AT</div><div><h1>ABID AI TRADER <span class="pill">V4.0</span></h1><div class="sub">PROFESSIONAL MARKET ANALYSIS TERMINAL</div></div></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button id="ownerLogout" class="secondary" type="button">Logout</button><button id="pwaInstall" class="secondary" type="button" hidden>Install app</button><div class="status" id="feedStatus">● NO LIVE FEED CONNECTED · IMPORT DATA TO ANALYZE</div></div>
