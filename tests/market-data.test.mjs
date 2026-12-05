@@ -6,6 +6,12 @@ process.env.OWNER_EMAIL = 'owner@example.test';
 process.env.OWNER_SESSION_SECRET = 'test-session-secret-that-is-long-enough-32chars';
 const ownerCookie = 'abid_owner_session=' + createOwnerSessionToken(process.env.OWNER_EMAIL, process.env.OWNER_SESSION_SECRET);
 
+test('market data endpoint blocks requests without owner authentication', async () => {
+  const response = await handler({ queryStringParameters: { symbol: 'EUR/USD', interval: '1min' } });
+  assert.equal(response.statusCode, 401);
+  assert.match(JSON.parse(response.body).error, /Owner login required/);
+});
+
 test('market data endpoint reports a missing server key without exposing secrets', async () => {
   const oldKey = process.env.TWELVE_DATA_API_KEY;
   delete process.env.TWELVE_DATA_API_KEY;
