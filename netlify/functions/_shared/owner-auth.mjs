@@ -10,7 +10,9 @@ function cookieValue(event, name) {
   const raw = event.headers?.cookie || event.headers?.Cookie || "";
   for (const part of raw.split(";")) {
     const index = part.indexOf("=");
-    if (index > -1 && part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+    if (index > -1 && part.slice(0, index).trim() === name) {
+      try { return decodeURIComponent(part.slice(index + 1).trim()); } catch { return ""; }
+    }
   }
   return "";
 }
