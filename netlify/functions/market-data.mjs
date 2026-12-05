@@ -1,7 +1,11 @@
+import { requireOwner } from "./_shared/owner-auth.mjs";
+
 const ALLOWED_SYMBOLS = new Set(["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","NZD/USD","XAU/USD"]);
 const INTERVALS = new Set(["1min","5min","15min","30min","1h","4h"]);
 
 export const handler = async (event) => {
+  const denied = requireOwner(event);
+  if (denied) return denied;
   const key = process.env.TWELVE_DATA_API_KEY;
   if (!key) {
     return { statusCode: 503, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "Server API key is not configured. Add TWELVE_DATA_API_KEY in Netlify environment variables and redeploy." }) };
