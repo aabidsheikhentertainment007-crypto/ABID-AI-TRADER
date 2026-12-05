@@ -17,7 +17,7 @@ test('V4.0 dashboard works with demo candles on desktop and mobile', async () =>
   try {
     const page=await browser.newPage({viewport:{width:1280,height:900}});
     page.on('pageerror',e=>errors.push(e.message));
-    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.route('**/.netlify/functions/auth*',async route=>{const action=new URL(route.request().url()).searchParams.get('action');if(action==='status')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true})});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:false})});});\n    await page.goto('http://127.0.0.1:'+server.address().port);\n    assert.equal(await page.locator('#appShell').isVisible(),true);
     await page.locator('#demoBtn').click();
     assert.equal(await page.locator('#candleCount').textContent(),'260');
     for (const id of ['paStructure','paSupport','paResistance','paVolatility','paPattern','paBreakout','btTrades','btWinRate','btExpectancy','btProfitFactor','btMaxDD']) {
