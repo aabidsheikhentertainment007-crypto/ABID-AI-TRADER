@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handler } from '../netlify/functions/market-data.mjs';
+import { createOwnerSessionToken } from '../netlify/functions/_shared/owner-auth.mjs';
+process.env.OWNER_EMAIL = 'owner@example.test';
+process.env.OWNER_SESSION_SECRET = 'test-session-secret-that-is-long-enough-32chars';
+const ownerCookie = 'abid_owner_session=' + createOwnerSessionToken(process.env.OWNER_EMAIL, process.env.OWNER_SESSION_SECRET);
 
 test('market data endpoint reports a missing server key without exposing secrets', async () => {
   const oldKey = process.env.TWELVE_DATA_API_KEY;
   delete process.env.TWELVE_DATA_API_KEY;
   try {
-    const response = await handler({ queryStringParameters: { symbol: 'EUR/USD', interval: '1min' } });
+    const response = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EUR/USD', interval: '1min' } });
     assert.equal(response.statusCode, 503);
     assert.match(JSON.parse(response.body).error, /TWELVE_DATA_API_KEY/);
     assert.ok(!response.body.includes('test-key'));
@@ -20,8 +24,8 @@ test('market data endpoint rejects unsupported symbols and intervals', async () 
   const oldKey = process.env.TWELVE_DATA_API_KEY;
   process.env.TWELVE_DATA_API_KEY = 'test-key';
   try {
-    const badSymbol = await handler({ queryStringParameters: { symbol: 'FAKE/PAIR', interval: '1min' } });
-    const badInterval = await handler({ queryStringParameters: { symbol: 'EUR/USD', interval: '1day' } });
+    const badSymbol = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'FAKE/PAIR', interval: '1min' } });
+    const badInterval = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EUR/USD', interval: '1day' } });
     assert.equal(badSymbol.statusCode, 400);
     assert.equal(badInterval.statusCode, 400);
   } finally {
@@ -50,7 +54,7 @@ test('market data endpoint normalizes provider candles and keeps the API key ser
     };
   };
   try {
-    const response = await handler({ queryStringParameters: { symbol: 'EUR/USD', interval: '1min' } });
+    const response = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EUR/USD', interval: '1min' } });
     const body = JSON.parse(response.body);
     assert.equal(response.statusCode, 200);
     assert.equal(body.source, 'Twelve Data');
