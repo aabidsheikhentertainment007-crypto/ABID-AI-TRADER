@@ -1,21 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handler } from '../netlify/functions/otc-market-data.mjs';
+import { createOwnerSessionToken } from '../netlify/functions/_shared/owner-auth.mjs';
+process.env.OWNER_EMAIL = 'owner@example.test';
+process.env.OWNER_SESSION_SECRET = 'test-session-secret-that-is-long-enough-32chars';
+const ownerCookie = 'abid_owner_session=' + createOwnerSessionToken(process.env.OWNER_EMAIL, process.env.OWNER_SESSION_SECRET);
 
 const oldKey = process.env.OTCHARTS_API_KEY;
 const oldFetch = globalThis.fetch;
 
 test('Quotex OTC endpoint clearly reports missing server key', async () => {
   delete process.env.OTCHARTS_API_KEY;
-  const response = await handler({ queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M1' } });
+  const response = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M1' } });
   assert.equal(response.statusCode, 503);
   assert.match(JSON.parse(response.body).error, /OTCHARTS_API_KEY/);
 });
 
 test('Quotex OTC endpoint rejects unsupported symbols and timeframes', async () => {
   process.env.OTCHARTS_API_KEY = 'test-otc-key';
-  const badSymbol = await handler({ queryStringParameters: { symbol: 'FAKE_otc', timeframe: 'M1' } });
-  const badTimeframe = await handler({ queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M30' } });
+  const badSymbol = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'FAKE_otc', timeframe: 'M1' } });
+  const badTimeframe = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M30' } });
   assert.equal(badSymbol.statusCode, 400);
   assert.equal(badTimeframe.statusCode, 400);
 });
@@ -41,7 +45,7 @@ test('Quotex OTC endpoint requests only the Quotex book and normalizes candles',
     };
   };
   try {
-    const response = await handler({ queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M1' } });
+    const response = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M1' } });
     const body = JSON.parse(response.body);
     assert.equal(response.statusCode, 200);
     assert.equal(body.venue, 'quotex');
@@ -61,7 +65,7 @@ test('closed OTC symbols are blocked before analysis', async () => {
   process.env.OTCHARTS_API_KEY = 'test-otc-key';
   globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ open: false, candles: [] }) });
   try {
-    const response = await handler({ queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M5' } });
+    const response = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M5' } });
     assert.equal(response.statusCode, 409);
     assert.equal(JSON.parse(response.body).isOpen, false);
   } finally {
