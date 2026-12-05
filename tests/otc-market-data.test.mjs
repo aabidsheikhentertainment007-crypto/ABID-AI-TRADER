@@ -9,6 +9,12 @@ const ownerCookie = 'abid_owner_session=' + createOwnerSessionToken(process.env.
 const oldKey = process.env.OTCHARTS_API_KEY;
 const oldFetch = globalThis.fetch;
 
+test('Quotex OTC endpoint blocks requests without owner authentication', async () => {
+  const response = await handler({ queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M1' } });
+  assert.equal(response.statusCode, 401);
+  assert.match(JSON.parse(response.body).error, /Owner login required/);
+});
+
 test('Quotex OTC endpoint clearly reports missing server key', async () => {
   delete process.env.OTCHARTS_API_KEY;
   const response = await handler({ headers: { cookie: ownerCookie }, queryStringParameters: { symbol: 'EURUSD_otc', timeframe: 'M1' } });
