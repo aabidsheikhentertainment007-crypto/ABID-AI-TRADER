@@ -1,7 +1,11 @@
+import { requireOwner } from "./_shared/owner-auth.mjs";
+
 const SYMBOLS = new Set(["EURUSD_otc","GBPUSD_otc","USDJPY_otc","BTCUSD_otc","AUDUSD_otc"]);
 const TIMEFRAMES = new Map([["M1",60],["M5",300],["M15",900]]);
 
 export const handler = async (event) => {
+  const denied = requireOwner(event);
+  if (denied) return denied;
   const key = process.env.OTCHARTS_API_KEY;
   const headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   if (!key) {
