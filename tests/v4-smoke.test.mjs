@@ -98,3 +98,14 @@ test('PWA includes a dedicated 180px PNG iOS home-screen icon', () => {
   assert.equal(png.readUInt32BE(16), 180);
   assert.equal(png.readUInt32BE(20), 180);
 });
+
+test('owner login UI gates the dashboard and provides logout', () => {
+  assert.ok(html.includes('id="ownerLoginForm"'));
+  assert.ok(html.includes('id="ownerEmail"'));
+  assert.ok(html.includes('id="ownerPassword"'));
+  assert.ok(html.includes('id="appShell" hidden'));
+  assert.ok(html.includes('id="ownerLogout"'));
+  assert.ok(script.includes("ownerRequest('status')"));
+  assert.ok(script.includes("ownerRequest('login'"));
+  assert.ok(script.includes("ownerRequest('logout'"));
+});
