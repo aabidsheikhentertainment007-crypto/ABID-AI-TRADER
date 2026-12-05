@@ -41,6 +41,22 @@ test('owner login rejects an incorrect password and logout clears the cookie', a
   assert.match(out.headers['Set-Cookie'], /Max-Age=0/);
 });
 
+test('owner session rejects tampering, expiry and a different owner identity', async () => {
+  const { createOwnerSessionToken } = await import('../netlify/functions/_shared/owner-auth.mjs');
+  const valid = createOwnerSessionToken(email, process.env.OWNER_SESSION_SECRET, Date.now() - 9 * 60 * 60 * 1000);
+  const expired = await handler({ httpMethod: 'GET', queryStringParameters: { action: 'status' }, headers: { cookie: 'abid_owner_session=' + valid } });
+  assert.equal(expired.statusCode, 401);
+  const tampered = await handler({ httpMethod: 'GET', queryStringParameters: { action: 'status' }, headers: { cookie: 'abid_owner_session=eyJzdWIiOiJvd25lciIsImV4cCI6OTk5OTk5OTk5OX0.invalid' } });
+  assert.equal(tampered.statusCode, 401);
+  const wrongOwner = await handler({ httpMethod: 'POST', queryStringParameters: { action: 'login' }, body: JSON.stringify({ email: 'other@example.test', password }) });
+  assert.equal(wrongOwner.statusCode, 401);
+});
+
+test('malformed session cookie is rejected without crashing', async () => {
+  const response = await handler({ httpMethod: 'GET', queryStringParameters: { action: 'status' }, headers: { cookie: 'abid_owner_session=%E0%A4%A' } });
+  assert.equal(response.statusCode, 401);
+});
+
 test('owner auth environment is restored after tests', () => {
   for (const [key, value] of Object.entries({ OWNER_EMAIL: old.email, OWNER_PASSWORD_HASH: old.hash, OWNER_SESSION_SECRET: old.secret })) {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
