@@ -82,3 +82,16 @@ At least 25 candles are needed for analysis; 200 or more rows are recommended to
 - iPad: use Safari -> Share -> Add to Home Screen. On iPadOS desktop browsing mode, install support is detected using touch capability as well.
 - Keep the service worker enabled. On a new deployment, open the site online once so the updated app shell can refresh. The service worker uses network-first navigation with a cached fallback; live API data still needs internet.
 - Offline mode can reopen the app shell, but live Forex/OTC data requests require an internet connection. Saved demo data and browser-local paper-trade history stay on that device/browser.
+
+## Owner login and security (V4.0)
+- The dashboard now opens behind an owner login screen. Use one owner email and password; no public registration is provided.
+- The login function stores no plaintext password. Generate a salted scrypt hash locally by running `node scripts/create-owner-password-hash.mjs` in a terminal and entering a strong password (minimum 14 characters).
+- In Netlify environment variables, add:
+  - `OWNER_EMAIL`: the owner's login email.
+  - `OWNER_PASSWORD_HASH`: the complete salt:hash output from the local generator.
+  - `OWNER_SESSION_SECRET`: a random secret of at least 32 characters. Generate one locally with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`.
+- Never send the password, hash, or session secret in chat, screenshots, or GitHub files. Keep them only in Netlify environment variables.
+- The login uses an HttpOnly, Secure, SameSite=Strict session cookie with an 8-hour expiry. Logout clears the cookie.
+- Both Forex and OTC market-data serverless endpoints reject requests without a valid owner session. API keys remain server-side.
+- After setting these variables, deploy the V4.0 branch before expecting login to work. The currently published V3.1 site is unchanged until deployment.
+- This is a single-owner login, not a multi-user account system. Use a unique strong password and keep your Netlify account protected with multi-factor authentication.
